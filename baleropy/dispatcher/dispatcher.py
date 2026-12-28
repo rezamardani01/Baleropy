@@ -240,13 +240,18 @@ class Dispatcher(Router):
                 await self._sleep(stop, delay)
                 continue
             await connection_ok()
+            previous_offset = offset
+            seen: set[int] = set()
             for update in updates:
-                if offset is not None and update.update_id < offset:
+                if (
+                    previous_offset is not None and update.update_id < previous_offset
+                ) or update.update_id in seen:
                     continue
+                seen.add(update.update_id)
                 while as_tasks and len(self._tasks) >= self._max_tasks:
                     done, _ = await asyncio.wait(self._tasks, return_when=asyncio.FIRST_COMPLETED)
                     self._tasks.difference_update(done)
-                offset = update.update_id + 1
+                offset = max(offset or 0, update.update_id + 1)
                 if as_tasks:
                     task = asyncio.create_task(self._safe_feed(bot, update, workflow))
                     self._tasks.add(task)
@@ -263,7 +268,7 @@ class Dispatcher(Router):
             updates = await bot.get_updates(offset=offset, limit=100, timeout=0)
             if not updates:
                 break
-            offset = updates[-1].update_id + 1
+            offset = max(item.update_id for item in updates) + 1
             if len(updates) < 100:
                 break
         return offset
