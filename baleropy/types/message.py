@@ -22,7 +22,7 @@ from .media import (
     Voice,
 )
 from .payments import Invoice, PreCheckoutQuery, SuccessfulPayment
-from .topics import ForumTopicCreated
+from .topics import ForumTopic, ForumTopicCreated
 
 
 class MessageEntityType(str, Enum):
@@ -91,7 +91,7 @@ class Message(BoundObject):
         for name in (
             "text", "animation", "audio", "document", "photo", "sticker", "video", "voice",
             "contact", "location", "invoice", "successful_payment", "web_app_data",
-            "new_chat_members", "left_chat_member",
+            "new_chat_members", "left_chat_member", "forum_topic_created",
         ):  # fmt: skip
             if getattr(self, name, None):
                 return name
@@ -108,6 +108,22 @@ class Message(BoundObject):
             if media is not None:
                 return str(media.file_id)
         return None
+
+    async def create_forum_topic(self, name: str) -> ForumTopic:
+        """Create a new topic in this private chat."""
+        return await self.bot.create_forum_topic(self.chat.id, name)
+
+    async def edit_forum_topic(self, name: str) -> bool:
+        """Rename the current private topic."""
+        if self.message_thread_id is None:
+            raise ValueError("This message has no topic")
+        return await self.bot.edit_forum_topic(self.chat.id, self.message_thread_id, name)
+
+    async def delete_forum_topic(self) -> bool:
+        """Delete the current private topic."""
+        if self.message_thread_id is None:
+            raise ValueError("This message has no topic")
+        return await self.bot.delete_forum_topic(self.chat.id, self.message_thread_id)
 
     def _thread_kwargs(self) -> dict[str, Any]:
         return (
