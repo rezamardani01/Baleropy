@@ -175,3 +175,14 @@ def test_links_and_entities():
     assert share_link("https://a", "x y").endswith("text=x%20y")
     assert "[title]body" in short_text("title", "body")
     assert t.MessageEntity(type="mention", offset=2, length=2).extract("🙂@x") == "@x"
+
+
+def test_limits():
+    from baleropy import Button
+
+    assert Button.disabled("Closed").disabled == {}
+    assert Button.inline("yes", "آ" * 32).callback_data
+    with pytest.raises(ValueError):
+        Button.inline("no", "آ" * 33)
+    with pytest.raises(ValueError):
+        m.GetUpdates(limit=101)
