@@ -117,29 +117,41 @@ class Dispatcher(Router):
         self._max_tasks = max_concurrent_updates
         self._semaphore = asyncio.Semaphore(max_concurrent_updates)
         workflow = {**kwargs, "bots": bot_list}
-        await self.emit_startup(dispatcher=self, bot=bot_list[-1], **self.workflow_data, **workflow)
+        pollers: list[asyncio.Task[None]] = []
         try:
-            await asyncio.gather(
-                *(
-                    self._polling(
-                        bot,
-                        polling_timeout,
-                        handle_as_tasks,
-                        skip_updates,
-                        delete_webhook,
-                        backoff,
-                        workflow,
-                    )
-                    for bot in bot_list
-                )
-            )
-        finally:
-            await self._wait_tasks()
-            await self.emit_shutdown(
+            await self.emit_startup(
                 dispatcher=self, bot=bot_list[-1], **self.workflow_data, **workflow
             )
-            if close_bot_session:
-                await asyncio.gather(*(bot.close() for bot in bot_list), return_exceptions=True)
+            for bot in bot_list:
+                pollers.append(
+                    asyncio.create_task(
+                        self._polling(
+                            bot,
+                            polling_timeout,
+                            handle_as_tasks,
+                            skip_updates,
+                            delete_webhook,
+                            backoff,
+                            workflow,
+                        )
+                    )
+                )
+            await asyncio.gather(*pollers)
+        finally:
+            self._stop_event.set()
+            for poller in pollers:
+                if not poller.done():
+                    poller.cancel()
+            await asyncio.gather(*pollers, return_exceptions=True)
+            try:
+                await self._wait_tasks()
+                await self.emit_shutdown(
+                    dispatcher=self, bot=bot_list[-1], **self.workflow_data, **workflow
+                )
+            finally:
+                if close_bot_session:
+                    await asyncio.gather(*(bot.close() for bot in bot_list), return_exceptions=True)
+                self._stop_event = None
 
     def run_polling(self, *bots: Bot | str, **kwargs: Any) -> None:
         """Blocking helper: ``asyncio.run(start_polling(...))`` that exits quietly on Ctrl+C.
