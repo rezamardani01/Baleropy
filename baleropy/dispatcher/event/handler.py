@@ -52,12 +52,12 @@ class CallableObject:
         if args and "event" not in kwargs:
             kwargs["event"] = args[0]  # a parameter named `event` always receives the event
         args = self.prepare_args(args, kwargs)
-        call = partial(self.callback, *args, **self.prepare_kwargs(kwargs))
+        params = self.prepare_kwargs(kwargs)
         if self.awaitable:
-            return await call()
+            return await self.callback(*args, **params)
         if self.threaded:
-            return await asyncio.to_thread(call)
-        result = call()
+            return await asyncio.to_thread(self.callback, *args, **params)
+        result = self.callback(*args, **params)
         if inspect.isawaitable(result):
             return await result
         return result
