@@ -66,7 +66,8 @@ async def test_polling_pressure():
 
     async def poll(**kwargs):
         if kwargs["offset"] is None:
-            return pending + [pending[-1]]
+            return pending[::-1] + [pending[-1]]
+        assert kwargs["offset"] == 1000
         await dp.stop_polling()
         return []
 
@@ -101,3 +102,31 @@ async def test_redis_merge_and_ttl():
         assert not await store.get_data(StorageKey(2, 2, 3))
     finally:
         await store.close()
+
+
+async def test_pollers_close_after_failure():
+    from baleropy.exceptions import BaleUnauthorized
+
+    dp = Dispatcher()
+    a, b = Bot("1:fake", session=AsyncMock()), Bot("2:fake", session=AsyncMock())
+    running = asyncio.Event()
+    stopped = asyncio.Event()
+
+    async def slow(**kwargs):
+        running.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            stopped.set()
+
+    async def fail(**kwargs):
+        await running.wait()
+        raise BaleUnauthorized("getUpdates", "bad", 401)
+
+    a.get_updates = slow
+    b.get_updates = fail
+    with pytest.raises(BaleUnauthorized):
+        await asyncio.wait_for(dp.start_polling(a, b, delete_webhook=False), 3)
+    assert stopped.is_set()
+    for bot in (a, b):
+        bot.session.close.assert_awaited_once()
