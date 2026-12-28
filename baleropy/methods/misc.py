@@ -115,7 +115,7 @@ class SendInvoice(BaleMethod[Message]):
     title: InvoiceTitle
     description: InvoiceDescription
     payload: InvoicePayload
-    provider_token: str
+    provider_token: str = Field(repr=False)
     prices: list[LabeledPrice]
     photo_url: str | None = None
     reply_to_message_id: int | None = None
@@ -127,7 +127,7 @@ class CreateInvoiceLink(BaleMethod[str]):
     title: InvoiceTitle
     description: InvoiceDescription
     payload: InvoicePayload
-    provider_token: str
+    provider_token: str = Field(repr=False)
     prices: list[LabeledPrice]
 
 

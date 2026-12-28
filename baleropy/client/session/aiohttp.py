@@ -57,18 +57,24 @@ class AiohttpSession(BaseSession):
                 return response.status, await response.read()
         except asyncio.TimeoutError as error:
             raise BaleNetworkError(f"Request timeout ({method.__api_method__})") from error
-        except aiohttp.ClientError as error:
-            raise BaleNetworkError(f"{type(error).__name__}: {error}") from error
+        except (aiohttp.ClientError, asyncio.TimeoutError) as error:
+            raise BaleNetworkError(type(error).__name__) from None
 
     async def stream_content(self, url: str, chunk_size: int = 65536) -> AsyncIterator[bytes]:
         session = await self._get_session()
         try:
-            async with session.get(url, proxy=self.proxy) as response:
+            async with session.get(
+                url,
+                proxy=self.proxy,
+                timeout=aiohttp.ClientTimeout(
+                    total=None, sock_read=self.timeout, connect=self.timeout
+                ),
+            ) as response:
                 response.raise_for_status()
                 async for chunk in response.content.iter_chunked(chunk_size):
                     yield chunk
-        except aiohttp.ClientError as error:
-            raise BaleNetworkError(f"{type(error).__name__}: {error}") from error
+        except (aiohttp.ClientError, asyncio.TimeoutError) as error:
+            raise BaleNetworkError(type(error).__name__) from None
 
     async def close(self) -> None:
         if self._session is not None and not self._session.closed:
