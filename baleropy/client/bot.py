@@ -136,6 +136,7 @@ class Bot:
         reply_markup: ReplyMarkup | None = None,
         *,
         buttons: ButtonRows | None = None,
+        message_thread_id: int | None = None,
     ) -> Message:
         if buttons is not None:
             if reply_markup is not None:
@@ -144,6 +145,7 @@ class Bot:
         return await self(
             m.SendMessage(
                 chat_id=chat_id,
+                message_thread_id=message_thread_id,
                 text=text,
                 reply_to_message_id=reply_to_message_id,
                 reply_markup=reply_markup,
@@ -171,10 +173,12 @@ class Bot:
         caption: str | None = None,
         reply_to_message_id: int | None = None,
         reply_markup: ReplyMarkup | None = None,
+        message_thread_id: int | None = None,
     ) -> Message:
         return await self(
             m.SendPhoto(
                 chat_id=chat_id,
+                message_thread_id=message_thread_id,
                 photo=photo,
                 caption=caption,
                 reply_to_message_id=reply_to_message_id,
@@ -189,10 +193,12 @@ class Bot:
         caption: str | None = None,
         reply_to_message_id: int | None = None,
         reply_markup: ReplyMarkup | None = None,
+        message_thread_id: int | None = None,
     ) -> Message:
         return await self(
             m.SendAudio(
                 chat_id=chat_id,
+                message_thread_id=message_thread_id,
                 audio=audio,
                 caption=caption,
                 reply_to_message_id=reply_to_message_id,
@@ -207,10 +213,12 @@ class Bot:
         caption: str | None = None,
         reply_to_message_id: int | None = None,
         reply_markup: ReplyMarkup | None = None,
+        message_thread_id: int | None = None,
     ) -> Message:
         return await self(
             m.SendDocument(
                 chat_id=chat_id,
+                message_thread_id=message_thread_id,
                 document=document,
                 caption=caption,
                 reply_to_message_id=reply_to_message_id,
@@ -225,10 +233,12 @@ class Bot:
         caption: str | None = None,
         reply_to_message_id: int | None = None,
         reply_markup: ReplyMarkup | None = None,
+        message_thread_id: int | None = None,
     ) -> Message:
         return await self(
             m.SendVideo(
                 chat_id=chat_id,
+                message_thread_id=message_thread_id,
                 video=video,
                 caption=caption,
                 reply_to_message_id=reply_to_message_id,
@@ -243,10 +253,12 @@ class Bot:
         caption: str | None = None,
         reply_to_message_id: int | None = None,
         reply_markup: ReplyMarkup | None = None,
+        message_thread_id: int | None = None,
     ) -> Message:
         return await self(
             m.SendAnimation(
                 chat_id=chat_id,
+                message_thread_id=message_thread_id,
                 animation=animation,
                 caption=caption,
                 reply_to_message_id=reply_to_message_id,
@@ -261,10 +273,12 @@ class Bot:
         caption: str | None = None,
         reply_to_message_id: int | None = None,
         reply_markup: ReplyMarkup | None = None,
+        message_thread_id: int | None = None,
     ) -> Message:
         return await self(
             m.SendVoice(
                 chat_id=chat_id,
+                message_thread_id=message_thread_id,
                 voice=voice,
                 caption=caption,
                 reply_to_message_id=reply_to_message_id,
@@ -554,10 +568,12 @@ class Bot:
         prices: list[LabeledPrice],
         photo_url: str | None = None,
         reply_to_message_id: int | None = None,
+        message_thread_id: int | None = None,
     ) -> Message:
         return await self(
             m.SendInvoice(
                 chat_id=chat_id,
+                message_thread_id=message_thread_id,
                 title=title,
                 description=description,
                 payload=payload,

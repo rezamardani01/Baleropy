@@ -19,6 +19,7 @@ MediaInput = InputFile | str
 
 
 class SendMessage(BaleMethod[Message]):
+    message_thread_id: int | None = None
     __api_method__: ClassVar[str] = "sendMessage"
     __returning__: ClassVar = Message
 
@@ -56,31 +57,37 @@ class _SendMedia(BaleMethod[Message]):
 
 
 class SendPhoto(_SendMedia):
+    message_thread_id: int | None = None
     __api_method__: ClassVar[str] = "sendPhoto"
     photo: FileInput
 
 
 class SendAudio(_SendMedia):
+    message_thread_id: int | None = None
     __api_method__: ClassVar[str] = "sendAudio"
     audio: FileInput
 
 
 class SendDocument(_SendMedia):
+    message_thread_id: int | None = None
     __api_method__: ClassVar[str] = "sendDocument"
     document: FileInput
 
 
 class SendVideo(_SendMedia):
+    message_thread_id: int | None = None
     __api_method__: ClassVar[str] = "sendVideo"
     video: FileInput
 
 
 class SendAnimation(_SendMedia):
+    message_thread_id: int | None = None
     __api_method__: ClassVar[str] = "sendAnimation"
     animation: FileInput
 
 
 class SendVoice(_SendMedia):
+    message_thread_id: int | None = None
     __api_method__: ClassVar[str] = "sendVoice"
     voice: FileInput
 

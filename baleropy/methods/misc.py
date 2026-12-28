@@ -101,6 +101,7 @@ class GetStickerSet(BaleMethod[StickerSet]):
 
 # --- payments ----------------------------------------------------------------------------------
 class SendInvoice(BaleMethod[Message]):
+    message_thread_id: int | None = None
     __api_method__: ClassVar[str] = "sendInvoice"
     __returning__: ClassVar = Message
     chat_id: ChatId

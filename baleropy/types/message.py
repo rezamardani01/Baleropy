@@ -122,6 +122,7 @@ class Message(BoundObject):
             return await self.bot.send_message(
                 self.chat.id,
                 text,
+                message_thread_id=self.message_thread_id,
                 reply_to_message_id=self.message_id if reply else None,
                 reply_markup=reply_markup,
                 buttons=buttons,
@@ -129,6 +130,7 @@ class Message(BoundObject):
         return await self.bot.send_message(
             self.chat.id,
             text,
+            message_thread_id=self.message_thread_id,
             reply_to_message_id=self.message_id if reply else None,
             reply_markup=reply_markup,
         )
@@ -151,7 +153,12 @@ class Message(BoundObject):
         reply: bool = False,
     ) -> Message:
         return await self.bot.send_photo(
-            self.chat.id, photo, caption, self.message_id if reply else None, reply_markup
+            self.chat.id,
+            photo,
+            caption,
+            self.message_id if reply else None,
+            reply_markup,
+            message_thread_id=self.message_thread_id,
         )
 
     async def answer_document(
@@ -163,7 +170,12 @@ class Message(BoundObject):
         reply: bool = False,
     ) -> Message:
         return await self.bot.send_document(
-            self.chat.id, document, caption, self.message_id if reply else None, reply_markup
+            self.chat.id,
+            document,
+            caption,
+            self.message_id if reply else None,
+            reply_markup,
+            message_thread_id=self.message_thread_id,
         )
 
     async def answer_video(
@@ -175,7 +187,12 @@ class Message(BoundObject):
         reply: bool = False,
     ) -> Message:
         return await self.bot.send_video(
-            self.chat.id, video, caption, self.message_id if reply else None, reply_markup
+            self.chat.id,
+            video,
+            caption,
+            self.message_id if reply else None,
+            reply_markup,
+            message_thread_id=self.message_thread_id,
         )
 
     async def answer_audio(
@@ -187,7 +204,12 @@ class Message(BoundObject):
         reply: bool = False,
     ) -> Message:
         return await self.bot.send_audio(
-            self.chat.id, audio, caption, self.message_id if reply else None, reply_markup
+            self.chat.id,
+            audio,
+            caption,
+            self.message_id if reply else None,
+            reply_markup,
+            message_thread_id=self.message_thread_id,
         )
 
     async def answer_voice(
@@ -199,7 +221,12 @@ class Message(BoundObject):
         reply: bool = False,
     ) -> Message:
         return await self.bot.send_voice(
-            self.chat.id, voice, caption, self.message_id if reply else None, reply_markup
+            self.chat.id,
+            voice,
+            caption,
+            self.message_id if reply else None,
+            reply_markup,
+            message_thread_id=self.message_thread_id,
         )
 
     async def answer_animation(
@@ -211,7 +238,12 @@ class Message(BoundObject):
         reply: bool = False,
     ) -> Message:
         return await self.bot.send_animation(
-            self.chat.id, animation, caption, self.message_id if reply else None, reply_markup
+            self.chat.id,
+            animation,
+            caption,
+            self.message_id if reply else None,
+            reply_markup,
+            message_thread_id=self.message_thread_id,
         )
 
     async def answer_location(
