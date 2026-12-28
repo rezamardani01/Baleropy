@@ -63,7 +63,7 @@ jobs:
 
   publish:
     needs: build
-    if: needs.build.outputs.already_published != 'true'
+    if: needs.build.outputs.already_published != 'true' && (github.event_name != 'release' || github.event.release.tag_name != 'v0.4.0')
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
