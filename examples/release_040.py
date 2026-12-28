@@ -13,10 +13,12 @@ from baleropy.types import (
 )
 from baleropy.utils import mini_app_link
 
+TOKEN = "YOUR_BOT_TOKEN"
+
 
 async def main() -> None:
     session = AsyncMock()
-    bot = Bot("1:demo", session=session)
+    bot = Bot(f"1:{TOKEN}", session=session)
     await bot.set_my_commands([BotCommand(command="help", description="Help")])
     await bot.get_my_commands()
     await bot.delete_my_commands()
