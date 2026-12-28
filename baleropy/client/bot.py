@@ -25,6 +25,7 @@ from ..types import (
     LabeledPrice,
     Message,
     MessageId,
+    Refund,
     ReplyMarkup,
     StickerSet,
     Transaction,
@@ -688,3 +689,19 @@ class Bot:
     async def delete_forum_topic(self, chat_id: int | str, message_thread_id: int) -> bool:
         """Call Bale deleteForumTopic endpoint."""
         return await self(m.DeleteForumTopic(chat_id=chat_id, message_thread_id=message_thread_id))
+
+    async def refund_transaction(
+        self, user_id: int, transaction_id: str, amount: int | None = None
+    ) -> Refund:
+        """Call Bale refundTransaction endpoint."""
+        return await self(
+            m.RefundTransaction(user_id=user_id, transaction_id=transaction_id, amount=amount)
+        )
+
+    async def refund_star_payment(self, user_id: int, telegram_payment_charge_id: str) -> bool:
+        """Call Bale refundStarPayment endpoint."""
+        return await self(
+            m.RefundStarPayment(
+                user_id=user_id, telegram_payment_charge_id=telegram_payment_charge_id
+            )
+        )

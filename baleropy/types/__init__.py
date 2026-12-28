@@ -56,6 +56,7 @@ from .profile import (
     InputProfilePhoto,
     InputProfilePhotoStatic,
 )
+from .refunds import Refund
 from .topics import ForumTopic, ForumTopicCreated
 
 __all__ = [name for name in dir() if not name.startswith("_")]

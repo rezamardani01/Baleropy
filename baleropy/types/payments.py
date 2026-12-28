@@ -41,6 +41,7 @@ class Transaction(BoundObject):
     status: str
     userID: int | None = None
     amount: int | None = None
+    provider_payment_charge_id: str | None = None
     createdAt: int | None = None
 
 
