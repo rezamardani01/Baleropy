@@ -139,14 +139,18 @@ class Router:
         observer = self.observers[event_type]
 
         async def run(ev: Any, data: Data) -> Any:
-            result = await observer.trigger(ev, **data)
-            if result is not UNHANDLED:
-                return result
+            if observer.handlers or observer.filters:
+                result = await observer.trigger(ev, **data)
+                if result is not UNHANDLED:
+                    return result
             for router in self.sub_routers:
                 result = await router.propagate_event(event_type, ev, **data)
                 if result is not UNHANDLED:
                     return result
             return UNHANDLED
 
+        kwargs["event_router"] = self
+        if not observer.outer_middlewares:
+            return await run(event, kwargs)
         wrapped = wrap_middlewares(observer.outer_middlewares, run)
-        return await wrapped(event, {**kwargs, "event_router": self})
+        return await wrapped(event, kwargs)
