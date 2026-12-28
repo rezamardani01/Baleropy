@@ -28,8 +28,12 @@ class SimpleRequestHandler:
         bot: Bot,
         handle_in_background: bool = True,
         verify: Callable[[web.Request], bool] | None = None,
+        max_background_tasks: int = 100,
         **workflow_data: Any,
     ) -> None:
+        if max_background_tasks < 1:
+            raise ValueError("max_background_tasks must be positive")
+        self.max_background_tasks = max_background_tasks
         self.dispatcher = dispatcher
         self.bot = bot
         self.handle_in_background = handle_in_background
@@ -53,6 +57,8 @@ class SimpleRequestHandler:
         except ValidationError:
             return web.json_response({"ok": False, "description": "bad update"}, status=400)
         if self.handle_in_background:
+            if len(self._tasks) >= self.max_background_tasks:
+                return web.json_response({"ok": False}, status=503, headers={"Retry-After": "1"})
             task = asyncio.create_task(self._feed(update))
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
