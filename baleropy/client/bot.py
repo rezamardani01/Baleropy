@@ -180,9 +180,11 @@ class Bot:
         reply_to_message_id: int | None = None,
         reply_markup: ReplyMarkup | None = None,
         message_thread_id: int | None = None,
+        from_chat_id: ChatId | None = None,
     ) -> Message:
         return await self(
             m.SendPhoto(
+                from_chat_id=from_chat_id,
                 chat_id=chat_id,
                 message_thread_id=message_thread_id,
                 photo=photo,

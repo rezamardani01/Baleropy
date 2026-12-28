@@ -57,6 +57,7 @@ class _SendMedia(BaleMethod[Message]):
 
 
 class SendPhoto(_SendMedia):
+    from_chat_id: ChatId | None = None
     message_thread_id: int | None = None
     __api_method__: ClassVar[str] = "sendPhoto"
     photo: FileInput
