@@ -22,7 +22,12 @@ def _response_adapter(target: Any) -> TypeAdapter[Any]:
 class BaleMethod(BaseModel, Generic[T]):
     """A typed description of one Bot API call."""
 
-    model_config = ConfigDict(extra="forbid", arbitrary_types_allowed=True, populate_by_name=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        hide_input_in_errors=True,
+        arbitrary_types_allowed=True,
+        populate_by_name=True,
+    )
 
     __api_method__: ClassVar[str]
     __returning__: ClassVar[Any]
@@ -50,8 +55,8 @@ class BaleMethod(BaseModel, Generic[T]):
             return adapter.validate_python(result, context={"bot": bot})
         except Exception as error:
             raise ClientDecodeError(
-                f"Failed to decode answer of {self.__api_method__}: {error}", error, result
-            ) from error
+                f"Failed to decode answer of {self.__api_method__}", error, result
+            ) from None
 
     async def as_(self, bot: Bot) -> T:
         return await bot(self)
