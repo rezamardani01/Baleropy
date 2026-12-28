@@ -156,3 +156,22 @@ async def test_safir():
     assert not session.post.call_args.kwargs["allow_redirects"]
     response.read.return_value = b'{"file_id":"2"}'
     assert (await client.upload_file(t.BufferedInputFile(b"data"))).file_id == "2"
+
+
+def test_links_and_entities():
+    from baleropy.utils import (
+        group_link,
+        invite_link,
+        message_link,
+        mini_app_link,
+        share_link,
+        short_text,
+    )
+
+    assert group_link("@bot").endswith("/bot?startgroup")
+    assert invite_link("a/b").endswith("/join/a%2Fb")
+    assert message_link(1, 2, 3).endswith("/post/1/2/3")
+    assert mini_app_link("bot", "a+b", mode="compact").endswith("?startapp=a%2Bb&mode=compact")
+    assert share_link("https://a", "x y").endswith("text=x%20y")
+    assert "[title]body" in short_text("title", "body")
+    assert t.MessageEntity(type="mention", offset=2, length=2).extract("🙂@x") == "@x"
