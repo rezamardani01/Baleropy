@@ -1,10 +1,8 @@
 # baleropy
 
-## 0.4.0 · GitHub release
+## 0.4.0 · PyPI
 
-Install this release with Python 3.10+ and Git using
-`python -m pip install "git+https://github.com/rezamardani01/Baleropy.git@v0.4.0"`.
-The standard PyPI command below installs the version published there.
+Install or upgrade with Python 3.10+ using `python -m pip install --upgrade baleropy==0.4.0`.
 Run `python -m examples.release_040` from the checkout for a fully mocked walkthrough.
 
 [API coverage](API_COVERAGE.md) · [Benchmarks](BENCHMARK_RESULTS.md) · [Performance](PERFORMANCE_REPORT.md) · [Migration](CHANGELOG.md)
@@ -50,7 +48,7 @@ Avoid blocking I/O inside async handlers. Pass a path to `bot.download` for stre
 
 ### راهنمای فارسی مهاجرت
 
-برای نصب نسخهٔ گیت‌هاب از دستور بالای همین صفحه استفاده کنید. مثال آفلاین بدون توکن واقعی اجرا می‌شود.
+برای نصب نسخهٔ ۰٫۴٫۰ از PyPI از دستور بالای همین صفحه استفاده کنید. مثال آفلاین بدون توکن واقعی اجرا می‌شود.
 برای گفت‌وگوی خصوصی، ابتدا تاپیک‌ها را فعال کنید. پاسخ به پیام در همان تاپیک ارسال می‌شود.
 تنظیمات ارسال‌نشده تغییر نمی‌کنند. برای پاک کردن توضیحات، رشتهٔ خالی بفرستید.
 در خطای ۴۲۹، ارسال پیام و عملیات مالی خودکار تکرار نمی‌شوند.

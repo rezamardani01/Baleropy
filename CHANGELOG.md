@@ -12,7 +12,7 @@
 - Handle BaleRetryAfter on sends, refunds and other writes. The session only replays reads and deleteWebhook on eligible 429 responses.
 - Keep callback data within 1–64 UTF-8 bytes and polling limits within 1–100. Topic replies now inherit the current thread. Existing sticker list spelling still works.
 - Redis merges require WATCH/MULTI/EXEC support. Set max_background_tasks on SimpleRequestHandler to tune webhook capacity. Provide retry handling upstream.
-- GitHub-only release. See README.md for installation, API_COVERAGE.md for wire names and BENCHMARK_RESULTS.md for local measurements.
+- Install from PyPI with `python -m pip install baleropy==0.4.0`. See README.md for installation, API_COVERAGE.md for wire names and BENCHMARK_RESULTS.md for local measurements.
 
 
 ## 0.3.6
