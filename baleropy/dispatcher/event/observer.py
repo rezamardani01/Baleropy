@@ -78,9 +78,11 @@ class EventObserver:
             async def final(ev: Any, d: Data, _h: HandlerObject = handler) -> Any:
                 return await _h.call(ev, **d)
 
-            wrapped = wrap_middlewares(self._inner_middlewares(), final)
+            chain = self._inner_middlewares()
             try:
-                return await wrapped(event, handler_data)
+                if not chain:
+                    return await handler.call(event, **handler_data)
+                return await wrap_middlewares(chain, final)(event, handler_data)
             except SkipHandler:
                 continue
         return UNHANDLED
