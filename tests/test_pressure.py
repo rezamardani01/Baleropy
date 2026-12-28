@@ -85,3 +85,19 @@ async def test_polling_pressure():
         10,
     )
     assert sorted(seen) == list(range(1000))
+
+
+async def test_redis_merge_and_ttl():
+    fake = pytest.importorskip("fakeredis.aioredis")
+    from baleropy.fsm.storage.redis import RedisStorage
+
+    redis = fake.FakeRedis()
+    store = RedisStorage(redis, data_ttl=90)
+    key = StorageKey(1, 2, 3)
+    try:
+        await asyncio.gather(*(store.update_data(key, {str(i): i}) for i in range(5)))
+        assert await store.get_data(key) == {str(i): i for i in range(5)}
+        assert 0 < await redis.ttl(store._key(key, "data")) <= 90
+        assert not await store.get_data(StorageKey(2, 2, 3))
+    finally:
+        await store.close()
