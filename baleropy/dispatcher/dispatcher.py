@@ -51,6 +51,7 @@ class Dispatcher(Router):
         self.update.outer_middleware(FSMContextMiddleware(self.storage, fsm_strategy))
         self._stop_event: asyncio.Event | None = None
         self._tasks: set[asyncio.Task[Any]] = set()
+        self._max_tasks = 50
         self._semaphore = asyncio.Semaphore(50)
 
     def __getitem__(self, key: str) -> Any:
@@ -111,6 +112,9 @@ class Dispatcher(Router):
             raise ValueError("At least one Bot instance is required")
         bot_list = tuple(Bot(bot) if isinstance(bot, str) else bot for bot in bots)
         self._stop_event = asyncio.Event()
+        if max_concurrent_updates < 1:
+            raise ValueError("max_concurrent_updates must be positive")
+        self._max_tasks = max_concurrent_updates
         self._semaphore = asyncio.Semaphore(max_concurrent_updates)
         workflow = {**kwargs, "bots": bot_list}
         await self.emit_startup(dispatcher=self, bot=bot_list[-1], **self.workflow_data, **workflow)
@@ -237,6 +241,11 @@ class Dispatcher(Router):
                 continue
             await connection_ok()
             for update in updates:
+                if offset is not None and update.update_id < offset:
+                    continue
+                while as_tasks and len(self._tasks) >= self._max_tasks:
+                    done, _ = await asyncio.wait(self._tasks, return_when=asyncio.FIRST_COMPLETED)
+                    self._tasks.difference_update(done)
                 offset = update.update_id + 1
                 if as_tasks:
                     task = asyncio.create_task(self._safe_feed(bot, update, workflow))
