@@ -22,6 +22,7 @@ from .media import (
     Voice,
 )
 from .payments import Invoice, PreCheckoutQuery, SuccessfulPayment
+from .topics import ForumTopicCreated
 
 
 class MessageEntityType(str, Enum):
@@ -44,6 +45,8 @@ class WebAppData(BoundObject):
 
 
 class Message(BoundObject):
+    message_thread_id: int | None = None
+    forum_topic_created: ForumTopicCreated | None = None
     message_id: int
     from_user: User | None = Field(default=None, alias="from")
     date: int = 0

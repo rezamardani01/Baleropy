@@ -13,3 +13,4 @@ from .media_group import (
 from .messages import *  # noqa: F403
 from .misc import *  # noqa: F403
 from .profile import *  # noqa: F403
+from .topics import *  # noqa: F403

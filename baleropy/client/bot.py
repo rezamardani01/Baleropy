@@ -19,6 +19,7 @@ from ..types import (
     ChatFullInfo,
     ChatMember,
     File,
+    ForumTopic,
     InlineKeyboardMarkup,
     InputProfilePhoto,
     LabeledPrice,
@@ -655,3 +656,19 @@ class Bot:
     async def remove_my_profile_photo(self) -> bool:
         """Call Bale removeMyProfilePhoto endpoint."""
         return await self(m.RemoveMyProfilePhoto())
+
+    async def create_forum_topic(self, chat_id: int | str, name: str) -> ForumTopic:
+        """Call Bale createForumTopic endpoint."""
+        return await self(m.CreateForumTopic(chat_id=chat_id, name=name))
+
+    async def edit_forum_topic(
+        self, chat_id: int | str, message_thread_id: int, name: str | None = None
+    ) -> bool:
+        """Call Bale editForumTopic endpoint."""
+        return await self(
+            m.EditForumTopic(chat_id=chat_id, message_thread_id=message_thread_id, name=name)
+        )
+
+    async def delete_forum_topic(self, chat_id: int | str, message_thread_id: int) -> bool:
+        """Call Bale deleteForumTopic endpoint."""
+        return await self(m.DeleteForumTopic(chat_id=chat_id, message_thread_id=message_thread_id))
