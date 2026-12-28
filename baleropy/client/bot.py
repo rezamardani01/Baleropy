@@ -663,17 +663,23 @@ class Bot:
         allows_users_to_create_topics: bool | None = None,
     ) -> bool:
         """Call Bale setMySettings endpoint."""
-        return await self(
+        result = await self(
             m.SetMySettings(
                 can_join_groups=can_join_groups,
                 has_topics_enabled=has_topics_enabled,
                 allows_users_to_create_topics=allows_users_to_create_topics,
             )
         )
+        if result:
+            self._me = None
+        return result
 
     async def set_my_name(self, name: str) -> bool:
         """Call Bale setMyName endpoint."""
-        return await self(m.SetMyName(name=name))
+        result = await self(m.SetMyName(name=name))
+        if result:
+            self._me = None
+        return result
 
     async def get_my_name(self) -> BotName:
         """Call Bale getMyName endpoint."""
