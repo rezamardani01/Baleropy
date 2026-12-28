@@ -109,6 +109,11 @@ class Message(BoundObject):
                 return str(media.file_id)
         return None
 
+    def _thread_kwargs(self) -> dict[str, Any]:
+        return (
+            {} if self.message_thread_id is None else {"message_thread_id": self.message_thread_id}
+        )
+
     async def answer(
         self,
         text: str,
@@ -122,7 +127,7 @@ class Message(BoundObject):
             return await self.bot.send_message(
                 self.chat.id,
                 text,
-                message_thread_id=self.message_thread_id,
+                **self._thread_kwargs(),
                 reply_to_message_id=self.message_id if reply else None,
                 reply_markup=reply_markup,
                 buttons=buttons,
@@ -130,7 +135,7 @@ class Message(BoundObject):
         return await self.bot.send_message(
             self.chat.id,
             text,
-            message_thread_id=self.message_thread_id,
+            **self._thread_kwargs(),
             reply_to_message_id=self.message_id if reply else None,
             reply_markup=reply_markup,
         )
@@ -158,7 +163,7 @@ class Message(BoundObject):
             caption,
             self.message_id if reply else None,
             reply_markup,
-            message_thread_id=self.message_thread_id,
+            **self._thread_kwargs(),
         )
 
     async def answer_document(
@@ -175,7 +180,7 @@ class Message(BoundObject):
             caption,
             self.message_id if reply else None,
             reply_markup,
-            message_thread_id=self.message_thread_id,
+            **self._thread_kwargs(),
         )
 
     async def answer_video(
@@ -192,7 +197,7 @@ class Message(BoundObject):
             caption,
             self.message_id if reply else None,
             reply_markup,
-            message_thread_id=self.message_thread_id,
+            **self._thread_kwargs(),
         )
 
     async def answer_audio(
@@ -209,7 +214,7 @@ class Message(BoundObject):
             caption,
             self.message_id if reply else None,
             reply_markup,
-            message_thread_id=self.message_thread_id,
+            **self._thread_kwargs(),
         )
 
     async def answer_voice(
@@ -226,7 +231,7 @@ class Message(BoundObject):
             caption,
             self.message_id if reply else None,
             reply_markup,
-            message_thread_id=self.message_thread_id,
+            **self._thread_kwargs(),
         )
 
     async def answer_animation(
@@ -243,7 +248,7 @@ class Message(BoundObject):
             caption,
             self.message_id if reply else None,
             reply_markup,
-            message_thread_id=self.message_thread_id,
+            **self._thread_kwargs(),
         )
 
     async def answer_location(
