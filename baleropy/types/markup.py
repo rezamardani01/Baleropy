@@ -4,6 +4,8 @@ from collections.abc import Sequence
 from enum import Enum
 from typing import TypeAlias
 
+from pydantic import Field
+
 from .base import BaleObject
 
 
@@ -34,6 +36,7 @@ class InlineKeyboardButton(BaleObject):
     url: str | None = None
     callback_data: str | None = None
     web_app: WebAppInfo | None = None
+    disabled: dict[str, object] | None = Field(default=None, max_length=0)
     copy_text: CopyTextButton | None = None
     style: ButtonStyle | str | None = None
 
