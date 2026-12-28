@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from enum import Enum
 from typing import TypeAlias
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from .base import BaleObject
 
@@ -39,6 +39,13 @@ class InlineKeyboardButton(BaleObject):
     disabled: dict[str, object] | None = Field(default=None, max_length=0)
     copy_text: CopyTextButton | None = None
     style: ButtonStyle | str | None = None
+
+    @field_validator("callback_data")
+    @classmethod
+    def validate_callback(cls, value: str | None) -> str | None:
+        if value is not None and not 1 <= len(value.encode()) <= 64:
+            raise ValueError("Bale callback data must contain 1 to 64 UTF-8 bytes")
+        return value
 
 
 class InlineKeyboardMarkup(BaleObject):

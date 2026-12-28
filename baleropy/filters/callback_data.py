@@ -57,6 +57,8 @@ class CallbackData(BaseModel):
 
     @classmethod
     def unpack(cls: type[T], value: str) -> T:
+        if len(value) > MAX_CALLBACK_BYTES or len(value.encode()) > MAX_CALLBACK_BYTES:
+            raise ValueError("Oversized Bale callback")
         prefix, *parts = value.split(cls.__sep__)
         if prefix != cls.__prefix__:
             raise ValueError(f"Bad prefix ({prefix!r} != {cls.__prefix__!r})")
