@@ -15,3 +15,4 @@ from .misc import *  # noqa: F403
 from .profile import *  # noqa: F403
 from .refunds import *  # noqa: F403
 from .topics import *  # noqa: F403
+from .wallet import *  # noqa: F403

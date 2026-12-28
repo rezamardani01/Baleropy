@@ -58,5 +58,13 @@ from .profile import (
 )
 from .refunds import Refund
 from .topics import ForumTopic, ForumTopicCreated
+from .wallet import (
+    DailyCashout,
+    SettlementResult,
+    SettlementStatus,
+    WalletBalance,
+    WalletRecord,
+    WalletTransactions,
+)
 
 __all__ = [name for name in dir() if not name.startswith("_")]

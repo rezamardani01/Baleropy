@@ -18,6 +18,7 @@ from ..types import (
     ChatAction,
     ChatFullInfo,
     ChatMember,
+    DailyCashout,
     File,
     ForumTopic,
     InlineKeyboardMarkup,
@@ -27,10 +28,14 @@ from ..types import (
     MessageId,
     Refund,
     ReplyMarkup,
+    SettlementResult,
+    SettlementStatus,
     StickerSet,
     Transaction,
     Update,
     User,
+    WalletBalance,
+    WalletTransactions,
     WebhookInfo,
 )
 from ..types.input_file import InputFile
@@ -705,3 +710,38 @@ class Bot:
                 user_id=user_id, telegram_payment_charge_id=telegram_payment_charge_id
             )
         )
+
+    async def get_wallet_transactions(
+        self,
+        provider_token: str,
+        page_number: int | None = None,
+        page_size: int | None = None,
+        from_date: int | None = None,
+        to_date: int | None = None,
+    ) -> WalletTransactions:
+        """Call Bale getWalletTransactions endpoint."""
+        return await self(
+            m.GetWalletTransactions(
+                provider_token=provider_token,
+                page_number=page_number,
+                page_size=page_size,
+                from_date=from_date,
+                to_date=to_date,
+            )
+        )
+
+    async def get_wallet_balance(self, provider_token: str) -> WalletBalance:
+        """Call Bale getWalletBalance endpoint."""
+        return await self(m.GetWalletBalance(provider_token=provider_token))
+
+    async def settlement(self, provider_token: str, request_id: str) -> SettlementResult:
+        """Call Bale settlement endpoint."""
+        return await self(m.Settlement(provider_token=provider_token, request_id=request_id))
+
+    async def inquire_settlement(self, provider_token: str, request_id: str) -> SettlementStatus:
+        """Call Bale inquireSettlement endpoint."""
+        return await self(m.InquireSettlement(provider_token=provider_token, request_id=request_id))
+
+    async def set_daily_cashout(self, provider_token: str, enabled: bool) -> DailyCashout:
+        """Call Bale setDailyCashout endpoint."""
+        return await self(m.SetDailyCashout(provider_token=provider_token, enabled=enabled))
