@@ -60,6 +60,30 @@ class RedisStorage(BaseStorage):
         else:
             await self.redis.set(redis_key, json.dumps(dict(data)), ex=self.data_ttl)
 
+    async def update_data(self, key: StorageKey, data: Mapping[str, Any]) -> dict[str, Any]:
+        """Merge concurrent updates under Redis WATCH, retaining data expiry policy."""
+        from redis.exceptions import WatchError
+
+        redis_key = self._key(key, "data")
+        for attempt in range(8):
+            async with self.redis.pipeline(transaction=True) as pipe:
+                try:
+                    await pipe.watch(redis_key)
+                    raw = await pipe.get(redis_key)
+                    current: dict[str, Any] = json.loads(raw) if raw is not None else {}
+                    current.update(data)
+                    pipe.multi()
+                    if current:
+                        pipe.set(redis_key, json.dumps(current), ex=self.data_ttl)
+                    else:
+                        pipe.delete(redis_key)
+                    await pipe.execute()
+                    return current
+                except WatchError:
+                    if attempt == 7:
+                        raise
+        raise RuntimeError("Redis transaction retry limit exceeded")
+
     async def get_data(self, key: StorageKey) -> dict[str, Any]:
         value = await self.redis.get(self._key(key, "data"))
         if value is None:
