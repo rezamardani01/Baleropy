@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import asyncio
 import io
+import os
 import re
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any, BinaryIO, TypeVar
 
 from .. import methods as m
@@ -57,9 +59,9 @@ def validate_token(token: str) -> str:
     return token.strip()
 
 
-def _write_file(path: Path, data: bytes) -> None:
+def _temporary_download(path: Path) -> BinaryIO:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    return NamedTemporaryFile(dir=path.parent, delete=False)
 
 
 class Bot:
@@ -536,16 +538,28 @@ class Bot:
         if not info.file_path:
             raise ValueError("Bale did not return file_path for this file")
         url = self.server.file_url(self.token, info.file_path)
-        buffer = io.BytesIO()
-        async for chunk in self.session.stream_content(url, chunk_size):
-            buffer.write(chunk)
-        if destination is None:
-            buffer.seek(0)
-            return buffer
+        if chunk_size <= 0:
+            raise ValueError("chunk_size must be positive")
         if isinstance(destination, (str, Path)):
-            await asyncio.to_thread(_write_file, Path(destination), buffer.getvalue())
+            path = Path(destination)
+            stream = await asyncio.to_thread(_temporary_download, path)
+            try:
+                with stream:
+                    async for chunk in self.session.stream_content(url, chunk_size):
+                        await asyncio.to_thread(stream.write, chunk)
+                await asyncio.to_thread(os.replace, stream.name, path)
+            finally:
+                await asyncio.to_thread(Path(stream.name).unlink, missing_ok=True)
         else:
-            destination.write(buffer.getvalue())  # noqa: ASYNC240
+            buffer = io.BytesIO() if destination is None else destination
+            async for chunk in self.session.stream_content(url, chunk_size):
+                if isinstance(buffer, io.BytesIO):
+                    buffer.write(chunk)
+                else:
+                    await asyncio.to_thread(buffer.write, chunk)
+            if destination is None:
+                buffer.seek(0)
+                return buffer
         return None
 
     # --- stickers --------------------------------------------------------------------------
