@@ -48,5 +48,13 @@ from .message import (
     WebAppData,
 )
 from .payments import Invoice, LabeledPrice, PreCheckoutQuery, SuccessfulPayment, Transaction
+from .profile import (
+    BotCommand,
+    BotDescription,
+    BotName,
+    BotShortDescription,
+    InputProfilePhoto,
+    InputProfilePhotoStatic,
+)
 
 __all__ = [name for name in dir() if not name.startswith("_")]

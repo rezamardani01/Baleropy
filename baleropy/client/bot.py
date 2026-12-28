@@ -11,11 +11,16 @@ from ..methods.base import BaleMethod
 from ..methods.media_group import AnyInputMedia
 from ..methods.misc import InputSticker
 from ..types import (
+    BotCommand,
+    BotDescription,
+    BotName,
+    BotShortDescription,
     ChatAction,
     ChatFullInfo,
     ChatMember,
     File,
     InlineKeyboardMarkup,
+    InputProfilePhoto,
     LabeledPrice,
     Message,
     MessageId,
@@ -591,3 +596,62 @@ class Bot:
 
     async def inquire_transaction(self, transaction_id: str) -> Transaction:
         return await self(m.InquireTransaction(transaction_id=transaction_id))
+
+    async def set_my_commands(self, commands: list[BotCommand]) -> bool:
+        """Call Bale setMyCommands endpoint."""
+        return await self(m.SetMyCommands(commands=commands))
+
+    async def get_my_commands(self) -> list[BotCommand]:
+        """Call Bale getMyCommands endpoint."""
+        return await self(m.GetMyCommands())
+
+    async def delete_my_commands(self) -> bool:
+        """Call Bale deleteMyCommands endpoint."""
+        return await self(m.DeleteMyCommands())
+
+    async def set_my_settings(
+        self,
+        can_join_groups: bool | None = None,
+        has_topics_enabled: bool | None = None,
+        allows_users_to_create_topics: bool | None = None,
+    ) -> bool:
+        """Call Bale setMySettings endpoint."""
+        return await self(
+            m.SetMySettings(
+                can_join_groups=can_join_groups,
+                has_topics_enabled=has_topics_enabled,
+                allows_users_to_create_topics=allows_users_to_create_topics,
+            )
+        )
+
+    async def set_my_name(self, name: str) -> bool:
+        """Call Bale setMyName endpoint."""
+        return await self(m.SetMyName(name=name))
+
+    async def get_my_name(self) -> BotName:
+        """Call Bale getMyName endpoint."""
+        return await self(m.GetMyName())
+
+    async def set_my_description(self, description: str | None = None) -> bool:
+        """Call Bale setMyDescription endpoint."""
+        return await self(m.SetMyDescription(description=description))
+
+    async def get_my_description(self) -> BotDescription:
+        """Call Bale getMyDescription endpoint."""
+        return await self(m.GetMyDescription())
+
+    async def set_my_short_description(self, short_description: str | None = None) -> bool:
+        """Call Bale setMyShortDescription endpoint."""
+        return await self(m.SetMyShortDescription(short_description=short_description))
+
+    async def get_my_short_description(self) -> BotShortDescription:
+        """Call Bale getMyShortDescription endpoint."""
+        return await self(m.GetMyShortDescription())
+
+    async def set_my_profile_photo(self, photo: InputProfilePhoto) -> bool:
+        """Call Bale setMyProfilePhoto endpoint."""
+        return await self(m.SetMyProfilePhoto(photo=photo))
+
+    async def remove_my_profile_photo(self) -> bool:
+        """Call Bale removeMyProfilePhoto endpoint."""
+        return await self(m.RemoveMyProfilePhoto())

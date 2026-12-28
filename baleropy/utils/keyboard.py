@@ -34,9 +34,7 @@ class Button:
         return InlineKeyboardButton(text=text, callback_data=data, style=style)
 
     @staticmethod
-    def url(
-        text: str, url: str, *, style: ButtonStyle | str | None = None
-    ) -> InlineKeyboardButton:
+    def url(text: str, url: str, *, style: ButtonStyle | str | None = None) -> InlineKeyboardButton:
         """Create an inline button that opens a URL."""
         return InlineKeyboardButton(text=text, url=url, style=style)
 
