@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0
+
+- Add 22 Bot API operations covering private topics, command lists, profile settings and photos, refunds, wallet records, balances, settlements and daily cashout.
+- Add a separate Safir v3 client and signed Mini App data validation. Add deep links, disabled buttons, expandable text and UTF-16 entity extraction.
+- Reuse typed response adapters and reduce dispatch overhead. Bound polling tasks, drain sibling pollers on failure and return HTTP 503 when background webhook capacity is exhausted.
+- Stream downloads, guard Redis data merges, reclaim cleared FSM records and reduce accidental logging of request credentials.
+
+### Migration from 0.3.6
+
+- Handle BaleRetryAfter on sends, refunds and other writes. The session only replays reads and deleteWebhook on eligible 429 responses.
+- Keep callback data within 1–64 UTF-8 bytes and polling limits within 1–100. Topic replies now inherit the current thread. Existing sticker list spelling still works.
+- Redis merges require WATCH/MULTI/EXEC support. Set max_background_tasks on SimpleRequestHandler to tune webhook capacity. Provide retry handling upstream.
+- GitHub-only release. See README.md for installation, API_COVERAGE.md for wire names and BENCHMARK_RESULTS.md for local measurements.
+
+
 ## 0.3.6
 
 - `Dispatcher.run_polling` / `start_polling` accept a plain token string.
