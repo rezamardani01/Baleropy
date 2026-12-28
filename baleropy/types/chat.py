@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
+from typing import Literal
 
 from .base import BoundObject
 
@@ -109,6 +110,30 @@ class ChatMember(BoundObject):
         return self.status not in (ChatMemberStatus.LEFT, ChatMemberStatus.KICKED)
 
 
+class ChatMemberOwner(ChatMember):
+    """Chat member with the creator status."""
+
+    status: Literal["creator"] = "creator"
+
+
+class ChatMemberAdministrator(ChatMember):
+    """Chat member with the administrator status."""
+
+    status: Literal["administrator"] = "administrator"
+
+
+class ChatMemberRestricted(ChatMember):
+    """Chat member with the restricted status."""
+
+    status: Literal["restricted"] = "restricted"
+
+
+class ChatMemberMember(ChatMember):
+    """Chat member with the member status."""
+
+    status: Literal["member"] = "member"
+
+
 class WebhookInfo(BoundObject):
     url: str = ""
 
@@ -122,6 +147,10 @@ __all__ = [
     "ChatAction",
     "ChatFullInfo",
     "ChatMember",
+    "ChatMemberOwner",
+    "ChatMemberAdministrator",
+    "ChatMemberRestricted",
+    "ChatMemberMember",
     "ChatMemberStatus",
     "ChatPhoto",
     "ChatType",
