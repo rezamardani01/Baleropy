@@ -4,6 +4,7 @@ from pydantic import Field
 
 from .base import BaleObject, BoundObject
 from .chat import User
+from .refunds import Refund
 
 
 class LabeledPrice(BaleObject):
@@ -23,6 +24,18 @@ class SuccessfulPayment(BoundObject):
     invoice_payload: str
     telegram_payment_charge_id: str | None = None
     provider_payment_charge_id: str | None = None
+
+    async def refund(self, user_id: int, amount: int | None = None) -> Refund:
+        """Refund this charge to its payer. Omission requests a full refund."""
+        if not self.telegram_payment_charge_id:
+            raise ValueError("Missing payment charge id")
+        return await self.bot.refund_transaction(user_id, self.telegram_payment_charge_id, amount)
+
+    async def refund_star_payment(self, user_id: int) -> bool:
+        """Request a full refund of this star charge."""
+        if not self.telegram_payment_charge_id:
+            raise ValueError("Missing payment charge id")
+        return await self.bot.refund_star_payment(user_id, self.telegram_payment_charge_id)
 
 
 class PreCheckoutQuery(BoundObject):
