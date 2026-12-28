@@ -32,4 +32,5 @@ class BoundObject(BaleObject):
         return self._bot
 
     def model_post_init(self, __context: Any) -> None:
-        self._bot = None if __context is None else __context.get("bot")
+        if __context is not None:
+            self._bot = __context.get("bot")
