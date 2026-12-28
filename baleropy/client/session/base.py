@@ -114,7 +114,16 @@ class BaseSession(abc.ABC):
             )
         if status < 400 and payload.get("ok"):
             return method.build_response(payload.get("result"), bot)
-        code = int(payload.get("error_code") or status)
+        try:
+            code = int(payload.get("error_code") or status)
+            parameters = payload.get("parameters")
+            if parameters is not None:
+                if not isinstance(parameters, dict):
+                    raise ValueError("Invalid parameters")
+                if "retry_after" in parameters:
+                    parameters["retry_after"] = int(parameters["retry_after"])
+        except (ValueError, TypeError, OverflowError) as error:
+            raise ClientDecodeError("Invalid Bale error metadata", error, body) from error
         error_cls = _ERRORS.get(code) or (BaleServerError if code >= 500 else BaleAPIError)
         raise error_cls(
             method.__api_method__,
