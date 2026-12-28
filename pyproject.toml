@@ -51,7 +51,7 @@ path = "baleropy/__meta__.py"
 packages = ["baleropy"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/baleropy", "/tests", "/examples", "/README.md", "/LICENSE", "/CHANGELOG.md", "/pyproject.toml"]
+include = ["/baleropy", "/tests", "/examples", "/README.md", "/LICENSE", "/CHANGELOG.md", "/API_COVERAGE.md", "/PERFORMANCE_REPORT.md", "/BENCHMARK_RESULTS.md", "/scripts/benchmark.py", "/scripts/mixed_benchmark.py", "/pyproject.toml"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
