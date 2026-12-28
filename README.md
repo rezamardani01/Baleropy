@@ -1,5 +1,63 @@
 # baleropy
 
+## 0.4.0 · GitHub release
+
+Install this release with Python 3.10+ and Git using
+`python -m pip install "git+https://github.com/rezamardani01/Baleropy.git@v0.4.0"`.
+The standard PyPI command below installs the version published there.
+Run `python -m examples.release_040` from the checkout for a fully mocked walkthrough.
+
+[API coverage](API_COVERAGE.md) · [Benchmarks](BENCHMARK_RESULTS.md) · [Performance](PERFORMANCE_REPORT.md) · [Migration](CHANGELOG.md)
+
+### Private topics and bot settings
+
+Enable private topics with `await bot.set_my_settings(has_topics_enabled=True)`.
+Call `topic = await bot.create_forum_topic(chat_id, "Orders")` in a private chat,
+then `await bot.send_message(chat_id, "Ready", message_thread_id=topic.message_thread_id)`.
+Use `@router.message(F.forum_topic_created)` to handle creation. Message answers inherit
+the thread. Use the Bot method to send to a different thread. For photos use
+`InputProfilePhotoStatic(photo=FSInputFile("profile.jpg"))` with `set_my_profile_photo`.
+An inactive button is `Button.disabled("Closed")`. See [the offline example](examples/release_040.py)
+for commands, profile fields, wallet queries, settlements and refunds.
+
+### Mini Apps, payments and business messages
+
+On your backend, use `from baleropy.utils import validate_init_data` and
+`fields = validate_init_data(raw_init_data, bot.token, max_age=300)`. It raises ValueError on
+invalid signatures or timestamps. Authorize the signed user before serving resources.
+Use `mini_app_link`, `share_link`, `group_link`, `message_link` and `invite_link` from the same module.
+Bale entities use UTF-16 offsets. Call `entity.extract(message.text)` with the original text.
+
+For Safir use `from baleropy import safir` and a caller-managed aiohttp session.
+Construct `client = safir.SafirClient(session, access_key)`. Supply a stable request ID
+to `await client.send_message(safir.SendMessage(bot_id=bot.id, phone_number=phone, request_id=order_id, message_data=safir.MessageData(message=safir.Message(text="Ready"))))`.
+Inspect `error_data` and keep the returned message ID. Use `await client.upload_file(FSInputFile(path))`
+for a Safir file ID. Safir requests can incur charges. Use an organization key and authorized recipients.
+
+Wallet dates are paired Unix milliseconds. Persist a unique UUID for each settlement before sending.
+If the outcome is uncertain, call `inquire_settlement` with the same UUID. An accepted settlement may
+still be pending. Omitted or zero refund amounts request a full refund. Daily cashout affects the entire wallet.
+Never log provider tokens, raw init data or request bodies.
+
+### Large bots
+
+Set `max_concurrent_updates` to fit downstream capacity. Polling defaults to 50.
+Use `handle_as_tasks=False` for strict sequential execution. Background webhook handlers
+return HTTP 503 at `max_background_tasks` (default 100). Configure upstream delivery retries
+and durable storage where loss is unacceptable. Check the webhook path or use a custom verify function.
+For Redis, set state and data expiry separately. Concurrent merges use bounded optimistic transactions.
+Avoid blocking I/O inside async handlers. Pass a path to `bot.download` for streamed disk writes.
+
+### راهنمای فارسی مهاجرت
+
+برای نصب نسخهٔ گیت‌هاب از دستور بالای همین صفحه استفاده کنید. مثال آفلاین بدون توکن واقعی اجرا می‌شود.
+برای گفت‌وگوی خصوصی، ابتدا تاپیک‌ها را فعال کنید. پاسخ به پیام در همان تاپیک ارسال می‌شود.
+تنظیمات ارسال‌نشده تغییر نمی‌کنند. برای پاک کردن توضیحات، رشتهٔ خالی بفرستید.
+در خطای ۴۲۹، ارسال پیام و عملیات مالی خودکار تکرار نمی‌شوند.
+شناسهٔ یکتای تسویه را قبل از درخواست ذخیره کنید و در صورت قطع ارتباط با همان شناسه استعلام بگیرید.
+برای مینی‌اپ، دادهٔ خام را روی سرور با تابع اعتبارسنجی بررسی کنید.
+در وب‌هوک، پاسخ ۵۰۳ نشان می‌دهد ظرفیت پردازش پس‌زمینه پر است. برای داده‌های مهم، صف پایدار و کنترل تکرار در برنامه در نظر بگیرید.
+
 Modern, fully-typed, asynchronous framework for the [Bale](https://bale.ai) Bot API.
 Routers, middlewares, composable filters, FSM and pydantic models, with an architecture
 familiar to [aiogram](https://github.com/aiogram/aiogram) users.
@@ -10,7 +68,7 @@ familiar to [aiogram](https://github.com/aiogram/aiogram) users.
 - **Dependency injection**: handlers just declare the arguments they want (`bot`, `state`, `event_from_user`, your own data...).
 - **FSM**: states and groups, pluggable storage (memory, Redis), three isolation strategies.
 - **Full Bot API coverage**: every method and type of the [Bale docs](https://docs.bale.ai), as typed method objects *and* `bot.*` shortcuts. Unknown fields never break parsing.
-- **Polling and webhook** runners, 429 auto-retry, graceful shutdown.
+- **Polling and webhook** runners, bounded retries on reads, graceful shutdown.
 - **Colored buttons** (`style=`), deep links, Markdown helpers, Business API, flood control.
 - Python **3.10+**, strict `mypy`, tested on 3.10 and 3.15.
 - 📘 **Full documentation (Persian + English): https://rezamardani01.github.io/baleropy-docs/**
@@ -260,7 +318,7 @@ Sending is billed from your Bale business account credit.
 
 ## Flood control
 
-On HTTP 429 the session pauses *every* request of that bot for `retry_after` seconds and retries
+On HTTP 429 the session can delay requests and retry reads or deleteWebhook. Writes such as sendMessage, refunds and settlement raise BaleRetryAfter without replay
 (`AiohttpSession(retry_on_flood=60, max_flood_retries=5)`). `Dispatcher.start_polling` handles at
 most `max_concurrent_updates=50` updates at once.
 
