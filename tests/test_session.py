@@ -328,3 +328,38 @@ def test_chat_ids_are_sent_as_strings() -> None:
     assert data["chat_id"] == "@channel"
     data, _ = ForwardMessage(chat_id=-5, from_chat_id=7, message_id=1).build_request()
     assert data == {"chat_id": "-5", "from_chat_id": "7", "message_id": 1}
+
+
+@pytest.mark.parametrize("operation", ["send_message", "refund_transaction", "settlement"])
+async def test_writes_are_not_replayed(make_bot: Any, operation: str) -> None:
+    calls = 0
+
+    async def handler(request: web.Request) -> web.Response:
+        nonlocal calls
+        calls += 1
+        return web.json_response(
+            {"ok": False, "error_code": 429, "parameters": {"retry_after": 1}}, status=429
+        )
+
+    bot = await make_bot(handler)
+    with pytest.raises(BaleRetryAfter):
+        if operation == "send_message":
+            await bot.send_message(1, "hi")
+        elif operation == "refund_transaction":
+            await bot.refund_transaction(1, "id")
+        else:
+            await bot.settlement("fake", "ab9ca499-c476-4d7b-b27b-984cfe417121")
+    assert calls == 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"[]",
+        b'{"ok":false,"error_code":[],"parameters":"bad"}',
+        b'{"ok":false,"parameters":{"retry_after":"bad"}}',
+    ],
+)
+def test_bad_envelope(body: bytes) -> None:
+    with pytest.raises(ClientDecodeError):
+        AiohttpSession._parse(Bot(TOKEN), GetMe(), 400, body)
