@@ -6,7 +6,7 @@ import os
 import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Any, BinaryIO, TypeVar
+from typing import IO, Any, BinaryIO, TypeVar
 
 from .. import methods as m
 from ..methods.base import BaleMethod
@@ -59,7 +59,7 @@ def validate_token(token: str) -> str:
     return token.strip()
 
 
-def _temporary_download(path: Path) -> BinaryIO:
+def _temporary_download(path: Path) -> IO[bytes]:
     path.parent.mkdir(parents=True, exist_ok=True)
     return NamedTemporaryFile(dir=path.parent, delete=False)
 

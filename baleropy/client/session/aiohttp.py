@@ -57,7 +57,7 @@ class AiohttpSession(BaseSession):
                 return response.status, await response.read()
         except asyncio.TimeoutError as error:
             raise BaleNetworkError(f"Request timeout ({method.__api_method__})") from error
-        except (aiohttp.ClientError, asyncio.TimeoutError) as error:
+        except aiohttp.ClientError as error:
             raise BaleNetworkError(type(error).__name__) from None
 
     async def stream_content(self, url: str, chunk_size: int = 65536) -> AsyncIterator[bytes]:
