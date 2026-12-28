@@ -85,7 +85,14 @@ class BaseSession(abc.ABC):
             try:
                 return self._parse(bot, method, status, body)
             except BaleRetryAfter as error:
-                wait = error.retry_after or 1
+                wait = max(1, error.retry_after or 1)
+                if not (
+                    method.__api_method__.startswith(("get", "inquire"))
+                    or method.__api_method__ == "deleteWebhook"
+                ):
+                    if wait <= self.retry_on_flood:
+                        self._blocked_until = max(self._blocked_until, time.monotonic() + wait)
+                    raise
                 attempts += 1
                 if wait > self.retry_on_flood or attempts > self.max_flood_retries:
                     raise
@@ -99,6 +106,12 @@ class BaseSession(abc.ABC):
             if status >= 500:
                 raise BaleServerError(method.__api_method__, f"HTTP {status}", status) from error
             raise ClientDecodeError("Response is not valid JSON", error, body) from error
+        if not isinstance(payload, dict) or not isinstance(payload.get("ok"), bool):
+            if status >= 500:
+                raise BaleServerError(method.__api_method__, f"HTTP {status}", status)
+            raise ClientDecodeError(
+                "Invalid response envelope", ValueError("Expected ok flag"), body
+            )
         if status < 400 and payload.get("ok"):
             return method.build_response(payload.get("result"), bot)
         code = int(payload.get("error_code") or status)
