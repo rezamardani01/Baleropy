@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, ClassVar
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ..types import File, LabeledPrice, Message, StickerSet, Transaction, Update, User, WebhookInfo
 from ..types.base import BaleObject
@@ -82,7 +82,14 @@ class CreateNewStickerSet(BaleMethod[bool]):
     user_id: int
     name: StickerName
     title: StickerName
-    stickers: Annotated[list[InputSticker], Field(min_length=1, max_length=50)]
+    stickers: Annotated[list[InputSticker], Field(min_length=1, max_length=50)] | None = None
+    sticker: Annotated[list[InputSticker], Field(min_length=1, max_length=50)] | None = None
+
+    @model_validator(mode="after")
+    def check_stickers(self) -> CreateNewStickerSet:
+        if (self.stickers is None) == (self.sticker is None):
+            raise ValueError("Supply exactly one of sticker or stickers")
+        return self
 
 
 class AddStickerToSet(BaleMethod[bool]):

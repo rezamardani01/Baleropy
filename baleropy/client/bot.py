@@ -553,10 +553,18 @@ class Bot:
         return await self(m.UploadStickerFile(user_id=user_id, sticker=sticker))
 
     async def create_new_sticker_set(
-        self, user_id: int, name: str, title: str, stickers: list[InputSticker]
+        self,
+        user_id: int,
+        name: str,
+        title: str,
+        stickers: list[InputSticker] | None = None,
+        *,
+        sticker: list[InputSticker] | None = None,
     ) -> bool:
         return await self(
-            m.CreateNewStickerSet(user_id=user_id, name=name, title=title, stickers=stickers)
+            m.CreateNewStickerSet(
+                user_id=user_id, name=name, title=title, stickers=stickers, sticker=sticker
+            )
         )
 
     async def add_sticker_to_set(self, user_id: int, name: str, sticker: InputSticker) -> bool:
