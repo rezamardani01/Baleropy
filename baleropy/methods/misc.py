@@ -23,8 +23,8 @@ class GetUpdates(BaleMethod[list[Update]]):
     __api_method__: ClassVar[str] = "getUpdates"
     __returning__: ClassVar = list[Update]
     offset: int | None = None
-    limit: int | None = None
-    timeout: int | None = None
+    limit: int | None = Field(default=None, ge=1, le=100)
+    timeout: int | None = Field(default=None, ge=0)
 
 
 class SetWebhook(BaleMethod[bool]):
