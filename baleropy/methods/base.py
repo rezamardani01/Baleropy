@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any, ClassVar, Generic, TypeVar
 
 from pydantic import BaseModel, ConfigDict, TypeAdapter
@@ -11,6 +12,11 @@ if TYPE_CHECKING:
     from ..client.bot import Bot
 
 T = TypeVar("T")
+
+
+@lru_cache(maxsize=128)
+def _response_adapter(target: Any) -> TypeAdapter[Any]:
+    return TypeAdapter(target)
 
 
 class BaleMethod(BaseModel, Generic[T]):
@@ -40,7 +46,7 @@ class BaleMethod(BaseModel, Generic[T]):
 
     def build_response(self, result: Any, bot: Bot | None = None) -> T:
         try:
-            adapter: TypeAdapter[T] = TypeAdapter(self.__returning__)
+            adapter: TypeAdapter[T] = _response_adapter(self.__returning__)
             return adapter.validate_python(result, context={"bot": bot})
         except Exception as error:
             raise ClientDecodeError(
