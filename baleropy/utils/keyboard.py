@@ -22,6 +22,11 @@ class Button:
     """Create inline and reply keyboard buttons for ``buttons=`` arguments."""
 
     @staticmethod
+    def disabled(text: str, *, style: ButtonStyle | str | None = None) -> InlineKeyboardButton:
+        """Create an inactive Bale inline button."""
+        return InlineKeyboardButton(text=text, disabled={}, style=style)
+
+    @staticmethod
     def inline(
         text: str,
         data: str | CallbackData,
