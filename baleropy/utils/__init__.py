@@ -13,4 +13,4 @@ from .deep_linking import (
 from .keyboard import Button, InlineKeyboardBuilder, ReplyKeyboardBuilder
 from .media_group import MediaGroupBuilder
 from .miniapp import validate_init_data
-from .text import bold, italic, link, split_text
+from .text import bold, code_block, italic, link, short_text, split_text

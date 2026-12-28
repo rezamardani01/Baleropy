@@ -35,6 +35,14 @@ class MessageEntity(BoundObject):
     offset: int
     length: int
 
+    def extract(self, text: str) -> str:
+        """Slice Bale entity offsets in UTF-16 code units."""
+        encoded = text.encode("utf-16-le")
+        end = self.offset + self.length
+        if self.offset < 0 or self.length < 0 or end * 2 > len(encoded):
+            raise ValueError("Entity outside text")
+        return encoded[self.offset * 2 : end * 2].decode("utf-16-le")
+
 
 class MessageId(BoundObject):
     message_id: int

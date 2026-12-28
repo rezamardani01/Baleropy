@@ -45,3 +45,13 @@ def split_text(text: str, limit: int = MAX_MESSAGE_LENGTH) -> list[str]:
     if rest or not chunks:
         chunks.append(rest.rstrip() if chunks else rest)
     return [chunk for chunk in chunks if chunk]
+
+
+def code_block(text: str) -> str:
+    """Format a Bale code block."""
+    return "```" + text + "```"
+
+
+def short_text(title: str, text: str) -> str:
+    """Show a short title for an expandable Bale preview."""
+    return code_block(f"[{title}]{text}")
