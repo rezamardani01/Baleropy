@@ -1,0 +1,32 @@
+name: Offline performance
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  throughput:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install aiohttp==3.14.5 pydantic==2.14.4
+      - name: Compare with 0.4.0 in the same job
+        run: |
+          mkdir -p "$RUNNER_TEMP/base" results
+          git archive e6bf2f6ff50c5e5d512a021c17cd0f2a8e37c36b baleropy | tar x -C "$RUNNER_TEMP/base"
+          PYTHONPATH="$RUNNER_TEMP/base" python benchmarks/suite.py baleropy 100000 > results/base.jsonl
+          PYTHONPATH=. python benchmarks/suite.py baleropy 100000 > results/dev.jsonl
+          python benchmarks/compare.py results/base.jsonl results/dev.jsonl results/delta.json > results/report.md
+      - if: always()
+        run: cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance
+          path: results/
