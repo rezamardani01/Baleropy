@@ -35,6 +35,12 @@ class CallableObject:
             callback
         )
 
+        self.event_arg = (
+            self.positional_names[0]
+            if len(signature.parameters) == 1 and self.positional_names
+            else None
+        )
+
     def prepare_kwargs(self, kwargs: dict[str, Any]) -> dict[str, Any]:
         if self.accepts_any:
             return kwargs
@@ -49,6 +55,12 @@ class CallableObject:
         return args[: len(self.positional_names)]
 
     async def call(self, *args: Any, **kwargs: Any) -> Any:
+        if self.event_arg and len(args) == 1 and self.event_arg not in kwargs:
+            if self.awaitable:
+                return await self.callback(args[0])
+            if not self.threaded:
+                result = self.callback(args[0])
+                return await result if inspect.isawaitable(result) else result
         if args and "event" not in kwargs:
             kwargs["event"] = args[0]  # a parameter named `event` always receives the event
         args = self.prepare_args(args, kwargs)
@@ -78,7 +90,7 @@ class HandlerObject(CallableObject):
         """Run the filters in order. Returns ``(passed, extra_kwargs_from_filters)``."""
         extra: dict[str, Any] = {}
         for flt in self.filters:
-            result: FilterResult = await flt.call(event, **data, **extra)
+            result: FilterResult = await flt.call(event, **(data | extra if extra else data))
             if not result:
                 return False, {}
             if isinstance(result, dict):

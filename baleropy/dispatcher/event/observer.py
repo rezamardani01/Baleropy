@@ -70,18 +70,22 @@ class EventObserver:
             if not await shared.call(event, **data):
                 return UNHANDLED
         for handler in self.handlers:
-            passed, extra = await handler.check(event, **data)
-            if not passed:
-                continue
-            handler_data: Data = {**data, **extra, "handler": handler}
-
-            async def final(ev: Any, d: Data, _h: HandlerObject = handler) -> Any:
-                return await _h.call(ev, **d)
-
-            chain = self._inner_middlewares()
+            extra: Data = {}
+            if handler.filters:
+                passed, extra = await handler.check(event, **data)
+                if not passed:
+                    continue
             try:
+                if not self.middlewares and self.router.parent_router is None:
+                    return await handler.call(event, **{**data, **extra, "handler": handler})
+                handler_data: Data = {**data, **extra, "handler": handler}
+                chain = self._inner_middlewares()
                 if not chain:
                     return await handler.call(event, **handler_data)
+
+                async def final(ev: Any, d: Data, _h: HandlerObject = handler) -> Any:
+                    return await _h.call(ev, **d)
+
                 return await wrap_middlewares(chain, final)(event, handler_data)
             except SkipHandler:
                 continue
