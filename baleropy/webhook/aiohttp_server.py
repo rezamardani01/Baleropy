@@ -29,10 +29,15 @@ class SimpleRequestHandler:
         handle_in_background: bool = True,
         verify: Callable[[web.Request], bool] | None = None,
         max_background_tasks: int = 100,
+        max_payload_bytes: int | None = None,
         **workflow_data: Any,
     ) -> None:
         if max_background_tasks < 1:
             raise ValueError("max_background_tasks must be positive")
+        if max_payload_bytes is not None and max_payload_bytes < 1:
+            raise ValueError("max_payload_bytes must be positive")
+        self.max_payload_bytes = max_payload_bytes
+        self._closing = False
         self.max_background_tasks = max_background_tasks
         self.dispatcher = dispatcher
         self.bot = bot
@@ -46,25 +51,40 @@ class SimpleRequestHandler:
         app.on_shutdown.append(self._on_shutdown)
 
     async def _on_shutdown(self, app: web.Application) -> None:
+        self._closing = True
         if self._tasks:
             await asyncio.gather(*self._tasks, return_exceptions=True)
 
     async def handle(self, request: web.Request) -> web.Response:
         if self.verify is not None and not self.verify(request):
             return web.json_response({"ok": False}, status=403)
+        if self._busy():
+            return web.json_response({"ok": False}, status=503, headers={"Retry-After": "1"})
+        limit = self.max_payload_bytes
+        if limit is not None and request.content_length and request.content_length > limit:
+            return web.json_response({"ok": False}, status=413)
         try:
-            update = Update.model_validate_json(await request.read(), context={"bot": self.bot})
+            # aiohttp enforces the application limit on read, including chunked bodies.
+            body = await request.read()
+            if limit is not None and len(body) > limit:
+                return web.json_response({"ok": False}, status=413)
+            update = Update.model_validate_json(body, context={"bot": self.bot})
         except ValidationError:
             return web.json_response({"ok": False, "description": "bad update"}, status=400)
+        if self._busy():
+            return web.json_response({"ok": False}, status=503, headers={"Retry-After": "1"})
         if self.handle_in_background:
-            if len(self._tasks) >= self.max_background_tasks:
-                return web.json_response({"ok": False}, status=503, headers={"Retry-After": "1"})
             task = asyncio.create_task(self._feed(update))
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
         else:
             await self._feed(update)
         return web.json_response({"ok": True})
+
+    def _busy(self) -> bool:
+        return self._closing or (
+            self.handle_in_background and len(self._tasks) >= self.max_background_tasks
+        )
 
     async def _feed(self, update: Update) -> None:
         try:

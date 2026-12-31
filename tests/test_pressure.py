@@ -130,3 +130,16 @@ async def test_pollers_close_after_failure():
     assert stopped.is_set()
     for bot in (a, b):
         bot.session.close.assert_awaited_once()
+
+
+async def test_webhook_size_and_shutdown():
+    hook = SimpleRequestHandler(Dispatcher(), Bot("1:fake"), max_payload_bytes=10)
+    request = MagicMock(content_length=11)
+    request.read = AsyncMock(return_value=b"x" * 11)
+    assert (await hook.handle(request)).status == 413
+    request.read.assert_not_called()
+    request.content_length = None
+    assert (await hook.handle(request)).status == 413
+    await hook._on_shutdown(MagicMock())
+    assert (await hook.handle(request)).status == 503
+    request.read.assert_awaited_once()
