@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import aiohttp
 
-from ...exceptions import BaleNetworkError
+from ...exceptions import BaleNetworkError, BaleRetryAfter
 from ...methods.base import BaleMethod
 from .base import BaseSession
 
@@ -24,10 +24,15 @@ class AiohttpSession(BaseSession):
         proxy: str | None = None,
         connector: aiohttp.BaseConnector | None = None,
         *,
+        max_network_retries: int = 0,
         requests_per_second: float | None = None,
     ) -> None:
         super().__init__(
-            timeout, retry_on_flood, max_flood_retries, requests_per_second=requests_per_second
+            timeout,
+            retry_on_flood,
+            max_flood_retries,
+            max_network_retries=max_network_retries,
+            requests_per_second=requests_per_second,
         )
         self.proxy = proxy
         self._connector = connector
@@ -62,6 +67,11 @@ class AiohttpSession(BaseSession):
             ) as response:
                 if 300 <= response.status < 400:
                     raise BaleNetworkError("Unexpected API redirect")
+                retry = response.headers.get("Retry-After", "")
+                if response.status == 429 and retry.isdecimal() and len(retry) <= 10:
+                    raise BaleRetryAfter(
+                        method.__api_method__, "Rate limited", 429, {"retry_after": int(retry)}
+                    )
                 return response.status, await response.read()
         except asyncio.TimeoutError as error:
             raise BaleNetworkError(f"Request timeout ({method.__api_method__})") from error

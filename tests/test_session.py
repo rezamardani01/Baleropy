@@ -413,3 +413,38 @@ async def test_rate_spaces_concurrent_attempts():
     assert times[2] - times[0] >= 0.038
     with pytest.raises(ValueError):
         AiohttpSession(requests_per_second=float("nan"))
+
+
+async def test_retry_reads_only_and_redact_token(make_bot):
+    calls = []
+
+    async def respond(request):
+        calls.append(request.path)
+        if len(calls) == 2:
+            return web.json_response({"ok": True, "result": {"id": 1}})
+        return web.Response(status=503)
+
+    from baleropy.exceptions import BaleServerError
+
+    bot = await make_bot(respond, max_network_retries=2)
+    assert (await bot.get_me()).id == 1
+    with pytest.raises(BaleServerError):
+        await bot.send_message(1, "test")
+    assert len(calls) == 3
+    import json
+
+    with pytest.raises(BaleBadRequest) as exc:
+        bot.session._parse(
+            bot, GetMe(), 400, json.dumps({"ok": False, "description": bot.token}).encode()
+        )
+    assert bot.token not in str(exc.value)
+
+
+async def test_proxy_retry_after(make_bot):
+    async def handler(request):
+        return web.Response(status=429, headers={"Retry-After": "70"})
+
+    bot = await make_bot(handler)
+    with pytest.raises(BaleRetryAfter) as exc:
+        await bot.get_me()
+    assert exc.value.retry_after == 70

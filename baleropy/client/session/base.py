@@ -4,6 +4,7 @@ import abc
 import asyncio
 import json
 import math
+import random
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from http import HTTPStatus
@@ -13,6 +14,7 @@ from ...exceptions import (
     BaleAPIError,
     BaleBadRequest,
     BaleForbidden,
+    BaleNetworkError,
     BaleNotFound,
     BaleRetryAfter,
     BaleServerError,
@@ -38,6 +40,16 @@ _ERRORS: dict[int, type[BaleAPIError]] = {
 }
 
 
+_READS = frozenset(
+    """
+    getUpdates getWebhookInfo getMe getFile getStickerSet inquireTransaction getChat
+    getChatAdministrators getChatMembersCount getChatMember getWalletTransactions
+    getWalletBalance inquireSettlement getMyCommands getMyName getMyDescription
+    getMyShortDescription
+""".split()
+)
+
+
 class BaseSession(abc.ABC):
     """Transport layer. Implement :meth:`_send` to plug another HTTP client."""
 
@@ -47,6 +59,7 @@ class BaseSession(abc.ABC):
         retry_on_flood: int = 60,
         max_flood_retries: int = 5,
         *,
+        max_network_retries: int = 0,
         requests_per_second: float | None = None,
     ) -> None:
         """``retry_on_flood``: sleep and retry when Bale asks to wait at most this many seconds
@@ -56,6 +69,9 @@ class BaseSession(abc.ABC):
         ):
             raise ValueError("requests_per_second must be positive and finite")
         self._interval = 1 / requests_per_second if requests_per_second else 0.0
+        if max_network_retries < 0:
+            raise ValueError("max_network_retries must be non-negative")
+        self.max_network_retries = max_network_retries
         self.timeout = timeout
         self.retry_on_flood = retry_on_flood
         self.max_flood_retries = max_flood_retries
@@ -89,7 +105,8 @@ class BaseSession(abc.ABC):
         return max(0.0, self._blocked_until - time.monotonic())
 
     async def _request(self, bot: Bot, method: BaleMethod[T]) -> T:
-        attempts = 0
+        attempts = failures = 0
+        name = method.__api_method__
         while True:
             # a 429 pauses *every* request of this session, otherwise parallel handlers
             # would all retry at once and trigger the limit again
@@ -97,22 +114,24 @@ class BaseSession(abc.ABC):
                 await asyncio.sleep(delay)
             if self._interval:
                 self._blocked_until = time.monotonic() + self._interval
-            status, body = await self._send(bot, method)
             try:
+                status, body = await self._send(bot, method)
                 return self._parse(bot, method, status, body)
+            except (BaleNetworkError, BaleServerError):
+                if failures >= self.max_network_retries or name not in _READS:
+                    raise
+                await asyncio.sleep(random.uniform(0, 0.25 * 2 ** min(failures, 5)))
+                failures += 1
             except BaleRetryAfter as error:
                 wait = max(1, error.retry_after or 1)
-                if not (
-                    method.__api_method__.startswith(("get", "inquire"))
-                    or method.__api_method__ == "deleteWebhook"
-                ):
-                    if wait <= self.retry_on_flood:
-                        self._blocked_until = max(self._blocked_until, time.monotonic() + wait)
-                    raise
-                attempts += 1
-                if wait > self.retry_on_flood or attempts > self.max_flood_retries:
+                if wait > self.retry_on_flood:
                     raise
                 self._blocked_until = max(self._blocked_until, time.monotonic() + wait)
+                if name not in _READS and name != "deleteWebhook":
+                    raise
+                attempts += 1
+                if attempts > self.max_flood_retries:
+                    raise
 
     @staticmethod
     def _parse(bot: Bot, method: BaleMethod[T], status: int, body: bytes) -> T:
@@ -143,7 +162,7 @@ class BaseSession(abc.ABC):
         error_cls = _ERRORS.get(code) or (BaleServerError if code >= 500 else BaleAPIError)
         raise error_cls(
             method.__api_method__,
-            payload.get("description") or "unknown error",
+            str(payload.get("description") or "unknown error").replace(bot.token, "[redacted]"),
             code,
             payload.get("parameters"),
         )
