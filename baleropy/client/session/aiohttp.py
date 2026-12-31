@@ -23,8 +23,12 @@ class AiohttpSession(BaseSession):
         max_flood_retries: int = 5,
         proxy: str | None = None,
         connector: aiohttp.BaseConnector | None = None,
+        *,
+        requests_per_second: float | None = None,
     ) -> None:
-        super().__init__(timeout, retry_on_flood, max_flood_retries)
+        super().__init__(
+            timeout, retry_on_flood, max_flood_retries, requests_per_second=requests_per_second
+        )
         self.proxy = proxy
         self._connector = connector
         self._session: aiohttp.ClientSession | None = None

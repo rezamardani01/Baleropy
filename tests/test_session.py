@@ -394,3 +394,22 @@ async def test_reject_redirect_and_large_file(make_bot, tmp_path):
     with pytest.raises(ValueError, match="max_bytes"):
         await bot.download(File(file_id="x", file_unique_id="x", file_path="a"), dest, max_bytes=3)
     assert dest.read_bytes() == b"safe"
+
+
+async def test_rate_spaces_concurrent_attempts():
+    import asyncio
+    import time
+
+    times = []
+    session = AiohttpSession(requests_per_second=50)
+
+    async def send(bot, method):
+        times.append(time.monotonic())
+        return 200, b'{"ok":true,"result":{"id":1}}'
+
+    session._send = send
+    bot = Bot("1:fake", session=session)
+    await asyncio.gather(*(bot.get_me() for _ in range(3)))
+    assert times[2] - times[0] >= 0.038
+    with pytest.raises(ValueError):
+        AiohttpSession(requests_per_second=float("nan"))

@@ -3,6 +3,7 @@ from __future__ import annotations
 import abc
 import asyncio
 import json
+import math
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from http import HTTPStatus
@@ -41,10 +42,20 @@ class BaseSession(abc.ABC):
     """Transport layer. Implement :meth:`_send` to plug another HTTP client."""
 
     def __init__(
-        self, timeout: float = 60.0, retry_on_flood: int = 60, max_flood_retries: int = 5
+        self,
+        timeout: float = 60.0,
+        retry_on_flood: int = 60,
+        max_flood_retries: int = 5,
+        *,
+        requests_per_second: float | None = None,
     ) -> None:
         """``retry_on_flood``: sleep and retry when Bale asks to wait at most this many seconds
         (``0`` disables); ``max_flood_retries`` bounds the attempts per request."""
+        if requests_per_second is not None and (
+            not math.isfinite(requests_per_second) or requests_per_second <= 0
+        ):
+            raise ValueError("requests_per_second must be positive and finite")
+        self._interval = 1 / requests_per_second if requests_per_second else 0.0
         self.timeout = timeout
         self.retry_on_flood = retry_on_flood
         self.max_flood_retries = max_flood_retries
@@ -73,14 +84,19 @@ class BaseSession(abc.ABC):
             handler = _wrap(middleware, handler)
         return await handler(bot, method)  # type: ignore[no-any-return]
 
+    @property
+    def rate_limit_delay(self) -> float:
+        return max(0.0, self._blocked_until - time.monotonic())
+
     async def _request(self, bot: Bot, method: BaleMethod[T]) -> T:
         attempts = 0
         while True:
             # a 429 pauses *every* request of this session, otherwise parallel handlers
             # would all retry at once and trigger the limit again
-            delay = self._blocked_until - time.monotonic()
-            if delay > 0:
+            while (delay := self.rate_limit_delay) > 0:
                 await asyncio.sleep(delay)
+            if self._interval:
+                self._blocked_until = time.monotonic() + self._interval
             status, body = await self._send(bot, method)
             try:
                 return self._parse(bot, method, status, body)
