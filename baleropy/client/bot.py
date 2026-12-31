@@ -4,6 +4,7 @@ import asyncio
 import io
 import os
 import re
+from collections.abc import AsyncIterator
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import IO, Any, BinaryIO, TypeVar
@@ -526,6 +527,8 @@ class Bot:
         file: str | File,
         destination: BinaryIO | str | Path | None = None,
         chunk_size: int = 65536,
+        *,
+        max_bytes: int | None = None,
     ) -> BinaryIO | None:
         """Download a file by ``file_id`` or :class:`File`.
 
@@ -540,19 +543,30 @@ class Bot:
         url = self.server.file_url(self.token, info.file_path)
         if chunk_size <= 0:
             raise ValueError("chunk_size must be positive")
+        if max_bytes is not None and max_bytes < 0:
+            raise ValueError("max_bytes must be non-negative")
+
+        async def chunks() -> AsyncIterator[bytes]:
+            total = 0
+            async for chunk in self.session.stream_content(url, chunk_size):
+                total += len(chunk)
+                if max_bytes is not None and total > max_bytes:
+                    raise ValueError("Download exceeds max_bytes")
+                yield chunk
+
         if isinstance(destination, (str, Path)):
             path = Path(destination)
             stream = await asyncio.to_thread(_temporary_download, path)
             try:
                 with stream:
-                    async for chunk in self.session.stream_content(url, chunk_size):
+                    async for chunk in chunks():
                         await asyncio.to_thread(stream.write, chunk)
                 await asyncio.to_thread(os.replace, stream.name, path)
             finally:
                 await asyncio.to_thread(Path(stream.name).unlink, missing_ok=True)
         else:
             buffer = io.BytesIO() if destination is None else destination
-            async for chunk in self.session.stream_content(url, chunk_size):
+            async for chunk in chunks():
                 if isinstance(buffer, io.BytesIO):
                     buffer.write(chunk)
                 else:

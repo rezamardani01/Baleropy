@@ -363,3 +363,34 @@ async def test_writes_are_not_replayed(make_bot: Any, operation: str) -> None:
 def test_bad_envelope(body: bytes) -> None:
     with pytest.raises(ClientDecodeError):
         AiohttpSession._parse(Bot(TOKEN), GetMe(), 400, body)
+
+
+@pytest.mark.parametrize(
+    "path", ["../x", "a/%2e%2e/x", "%252e%252e", "//evil", "https://evil", "a?x"]
+)
+def test_download_path(path):
+    with pytest.raises(ValueError):
+        ApiServer().file_url("1:test", path)
+
+
+async def test_reject_redirect_and_large_file(make_bot, tmp_path):
+    from baleropy.exceptions import BaleNetworkError
+    from baleropy.types import File
+
+    async def redirect(request):
+        raise web.HTTPTemporaryRedirect("/other")
+
+    bot = await make_bot(redirect)
+    with pytest.raises(BaleNetworkError, match="redirect"):
+        await bot.get_me()
+
+    async def data(url, chunk_size):
+        yield b"ab"
+        yield b"cd"
+
+    bot.session.stream_content = data
+    dest = tmp_path / "existing"
+    dest.write_bytes(b"safe")
+    with pytest.raises(ValueError, match="max_bytes"):
+        await bot.download(File(file_id="x", file_unique_id="x", file_path="a"), dest, max_bytes=3)
+    assert dest.read_bytes() == b"safe"

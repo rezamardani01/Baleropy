@@ -53,7 +53,11 @@ class AiohttpSession(BaseSession):
         long_poll = getattr(method, "timeout", None) or 0
         timeout = aiohttp.ClientTimeout(total=self.timeout + float(long_poll))
         try:
-            async with session.post(url, timeout=timeout, proxy=self.proxy, **kwargs) as response:
+            async with session.post(
+                url, allow_redirects=False, timeout=timeout, proxy=self.proxy, **kwargs
+            ) as response:
+                if 300 <= response.status < 400:
+                    raise BaleNetworkError("Unexpected API redirect")
                 return response.status, await response.read()
         except asyncio.TimeoutError as error:
             raise BaleNetworkError(f"Request timeout ({method.__api_method__})") from error
@@ -65,11 +69,14 @@ class AiohttpSession(BaseSession):
         try:
             async with session.get(
                 url,
+                allow_redirects=False,
                 proxy=self.proxy,
                 timeout=aiohttp.ClientTimeout(
                     total=None, sock_read=self.timeout, connect=self.timeout
                 ),
             ) as response:
+                if 300 <= response.status < 400:
+                    raise BaleNetworkError("Unexpected download redirect")
                 response.raise_for_status()
                 async for chunk in response.content.iter_chunked(chunk_size):
                     yield chunk

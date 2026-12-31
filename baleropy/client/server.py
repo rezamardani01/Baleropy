@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from urllib.parse import unquote
 
 
 @dataclass(frozen=True)
@@ -14,6 +15,15 @@ class ApiServer:
         return self.base.format(token=token, method=method)
 
     def file_url(self, token: str, path: str) -> str:
+        decoded = unquote(path, errors="strict")
+        if (
+            not decoded
+            or decoded.startswith("/")
+            or any(c in decoded for c in "\\:?#%")
+            or any(ord(c) < 32 for c in decoded)
+            or any(part in {".", ".."} for part in decoded.split("/"))
+        ):
+            raise ValueError("Expected a relative Bale file path")
         return self.file.format(token=token, path=path)
 
     @classmethod
