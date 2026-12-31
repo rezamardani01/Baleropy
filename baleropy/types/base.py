@@ -23,14 +23,27 @@ class BaleObject(BaseModel):
 class BoundObject(BaleObject):
     """A Bale object that can remember the :class:`Bot` it was received through."""
 
-    _bot: Bot | None = None
+    @property
+    def _bot(self) -> Bot | None:
+        # Keep the binding in Pydantic's copy-aware private store, outside
+        # user-controlled extras. Unbound models need no private dictionary.
+        private = self.__pydantic_private__
+        return private.get("_bot") if private else None
+
+    @_bot.setter
+    def _bot(self, value: Bot | None) -> None:
+        if self.__pydantic_private__ is None:
+            object.__setattr__(self, "__pydantic_private__", {"_bot": value})
+        else:
+            self.__pydantic_private__["_bot"] = value
 
     @property
     def bot(self) -> Bot:
-        if self._bot is None:
+        bot = self._bot
+        if bot is None:
             raise RuntimeError(f"{type(self).__name__} is not bound to a Bot instance")
-        return self._bot
+        return bot
 
     def model_post_init(self, __context: Any) -> None:
-        if __context is not None:
+        if __context is not None and __context.get("bot") is not None:
             self._bot = __context.get("bot")
