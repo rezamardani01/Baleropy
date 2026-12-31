@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import abc
+import asyncio
 from collections.abc import Callable, Sequence
 from functools import partial
 from typing import Any
@@ -25,9 +26,16 @@ async def _call_middleware(
     return await middleware(nxt, event, data)
 
 
+async def _segment(nxt: NextHandler, event: Any, data: Data) -> Any:
+    # Restart the Python call stack for unusually deep chains.
+    return await asyncio.ensure_future(nxt(event, data))
+
+
 def wrap_middlewares(middlewares: Sequence[MiddlewareType], handler: NextHandler) -> NextHandler:
     """Fold middlewares around ``handler`` so that the first registered runs outermost."""
     chain: Callable[[Any, Data], Any] = handler
-    for middleware in reversed(middlewares):
+    for depth, middleware in enumerate(reversed(middlewares)):
+        if depth and depth % 160 == 0:
+            chain = partial(_segment, chain)
         chain = partial(_call_middleware, middleware, chain)
     return chain
