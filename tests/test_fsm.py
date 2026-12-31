@@ -173,3 +173,14 @@ def test_strategies() -> None:
     assert chat.resolve_key(9, 10, 11) == StorageKey(9, 10, 10)
     assert global_user.resolve_key(9, 10, 11) == StorageKey(9, 11, 11)
     assert user_in_chat.resolve_key(9, None, None) is None
+
+
+async def test_memory_merge_isolation():
+    storage = MemoryStorage()
+    key = StorageKey(1, 2, 3)
+    await storage.set_data(key, {"old": [1]})
+    values = [2]
+    merged = await storage.update_data(key, {"new": values})
+    merged["old"].append(3)
+    values.append(4)
+    assert await storage.get_data(key) == {"old": [1], "new": [2]}

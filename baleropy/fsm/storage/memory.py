@@ -43,3 +43,12 @@ class MemoryStorage(BaseStorage):
 
     async def get_data(self, key: StorageKey) -> dict[str, Any]:
         return copy.deepcopy(self.storage[key].data) if key in self.storage else {}
+
+    async def update_data(self, key: StorageKey, data: Mapping[str, Any]) -> dict[str, Any]:
+        # No suspension between snapshot and replacement. Copy only the merged
+        # result, including nested values supplied by the caller.
+        record = self.storage.get(key)
+        merged = record.data.copy() if record else {}
+        merged.update(data)
+        await self.set_data(key, merged)
+        return merged
