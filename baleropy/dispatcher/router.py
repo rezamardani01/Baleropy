@@ -122,7 +122,7 @@ class Router:
                 try:
                     await cb.call(**kwargs)
                 except Exception:
-                    log.exception("Connection callback failed")
+                    log.error("Connection callback failed")
 
     async def emit_startup(self, **kwargs: Any) -> None:
         for router in self.chain_tail:

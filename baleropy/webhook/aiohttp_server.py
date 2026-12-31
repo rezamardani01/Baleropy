@@ -89,8 +89,8 @@ class SimpleRequestHandler:
     async def _feed(self, update: Update) -> None:
         try:
             await self.dispatcher.feed_update(self.bot, update, **self.workflow_data)
-        except Exception:
-            log.exception("Unhandled error while processing update %s", update.update_id)
+        except Exception as error:
+            log.error("Update %s failed (%s)", update.update_id, type(error).__name__)
 
 
 def setup_application(app: web.Application, dispatcher: Dispatcher, **kwargs: Any) -> None:

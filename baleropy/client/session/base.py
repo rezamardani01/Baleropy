@@ -110,7 +110,7 @@ class BaseSession(abc.ABC):
         while True:
             # a 429 pauses *every* request of this session, otherwise parallel handlers
             # would all retry at once and trigger the limit again
-            while (delay := self.rate_limit_delay) > 0:
+            while (delay := self.rate_limit_delay) > 0:  # noqa: ASYNC110 - moving deadline
                 await asyncio.sleep(delay)
             if self._interval:
                 self._blocked_until = time.monotonic() + self._interval

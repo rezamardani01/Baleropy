@@ -35,3 +35,18 @@ async def test_metrics(caplog):
     with pytest.raises(ValueError):
         await metrics.request(send, bot, GetMe())
     assert metrics.failed_requests == metrics.successful_requests == 1
+
+
+async def test_webhook_does_not_log_exception_payload(caplog):
+    from baleropy.types import Update
+    from baleropy.webhook import SimpleRequestHandler
+
+    dp = Dispatcher()
+    bot = Bot("1:secret")
+
+    @dp.unknown()
+    async def crash():
+        raise RuntimeError(bot.token)
+
+    await SimpleRequestHandler(dp, bot)._feed(Update(update_id=42))
+    assert "RuntimeError" in caplog.text and bot.token not in caplog.text

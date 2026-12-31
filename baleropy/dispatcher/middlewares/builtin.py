@@ -28,7 +28,7 @@ class LoggingMiddleware(BaseMiddleware):
         try:
             return await handler(event, data)
         except Exception:
-            log.exception("%s from %s failed", type(event).__name__, who)
+            log.error("%s from %s failed", type(event).__name__, who)
             raise
         finally:
             log.log(
@@ -103,4 +103,4 @@ class CallbackAnswerMiddleware(BaseMiddleware):
                 try:
                     await event.answer(self.text, self.show_alert)
                 except Exception:
-                    log.debug("automatic callback answer failed", exc_info=True)
+                    log.debug("automatic callback answer failed")

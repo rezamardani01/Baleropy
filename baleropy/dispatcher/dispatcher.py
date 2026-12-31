@@ -189,7 +189,7 @@ class Dispatcher(Router):
                 connected = False
                 await self.emit_connection(False, dispatcher=self, bot=bot, **context)
             sleep_for = current + random.uniform(0, current / 10)  # noqa: S311
-            log.warning("Bot %s: %s, retry in %.1fs", bot.id, error, sleep_for)
+            log.warning("Bot %s: %s, retry in %.1fs", bot.id, type(error).__name__, sleep_for)
             await self._sleep(stop, sleep_for)
             current = min(current * factor, max_delay)
 
@@ -248,7 +248,7 @@ class Dispatcher(Router):
                 continue
             except (BaleAPIError, ClientDecodeError) as error:
                 # an odd answer from Bale must not kill the bot: log it and try again
-                log.warning("Bot %s: getUpdates failed: %s", bot.id, error)
+                log.warning("Bot %s: getUpdates failed: %s", bot.id, type(error).__name__)
                 await self._sleep(stop, delay)
                 continue
             await connection_ok()
@@ -296,9 +296,9 @@ class Dispatcher(Router):
                 await self.feed_update(bot, update, **workflow)
         except BaleAPIError as error:
             # expected operational errors (blocked bot, no rights...): one line, no traceback
-            log.warning("Update %s: %s", update.update_id, error)
-        except Exception:
-            log.exception("Unhandled error while processing update %s", update.update_id)
+            log.warning("Update %s: %s", update.update_id, type(error).__name__)
+        except Exception as error:
+            log.error("Update %s failed (%s)", update.update_id, type(error).__name__)
 
     async def _wait_tasks(self) -> None:
         if self._tasks:
