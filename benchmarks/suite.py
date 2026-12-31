@@ -139,4 +139,31 @@ async def main():
         del retained
 
 
-asyncio.run(main())
+def peak_rss():
+    if sys.platform != "win32":
+        import resource
+
+        value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        return value if sys.platform == "darwin" else value * 1024
+    import ctypes as ct
+
+    class Counters(ct.Structure):
+        _fields_ = [
+            ("size", ct.c_uint32),
+            ("faults", ct.c_uint32),
+            ("peak", ct.c_size_t),
+            ("other", ct.c_size_t * 7),
+        ]
+
+    counters = Counters()
+    counters.size = ct.sizeof(counters)
+    if not ct.windll.psapi.GetProcessMemoryInfo(ct.c_void_p(-1), ct.byref(counters), counters.size):
+        raise ct.WinError()
+    return counters.peak
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3 or sys.argv[1] not in {"baleropy", "bauson", "balethon"}:
+        raise SystemExit("suite.py {baleropy,bauson,balethon} COUNT [COUNT ...]")
+    asyncio.run(main())
+    print(json.dumps({"peak_rss_bytes": peak_rss()}))
