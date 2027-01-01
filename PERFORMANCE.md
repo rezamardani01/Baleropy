@@ -1,6 +1,6 @@
 # Performance configuration
 
-Use [the configuration example](examples/performance.py) on development. The example creates an unconnected bot. Close it with await bot.close() on shutdown.
+Use [the configuration example](examples/performance.py) with Baleropy 0.5.0. The example creates an unconnected bot. Close it with await bot.close() on shutdown.
 
 | Setting | Default | Effect |
 |---|---|---|
@@ -16,6 +16,6 @@ Metrics is optional. Attach update as outer middleware, handler as inner middlew
 
 ## راهنمای تنظیم کارایی
 
-نمونهٔ [پیکربندی](examples/performance.py) برای شاخهٔ توسعه است. مقدار ۸ درخواست در ثانیه صرفاً نمونه است. محدودیت بین همهٔ ربات‌هایی که از همان نشست استفاده می‌کنند مشترک است. برای شروع، تعداد کارهای هم‌زمان را متناسب با ظرفیت پایگاه داده تنظیم کنید. اگر تعداد کارهای فعال زیاد می‌شود، زمان هندلر و تأخیر نشست را جداگانه بررسی کنید. افزایش هم‌زمانی تضمینی برای کاهش تأخیر نیست.
+نمونهٔ [پیکربندی](examples/performance.py) برای نسخهٔ ۰٫۵٫۰ است. مقدار ۸ درخواست در ثانیه صرفاً نمونه است. محدودیت بین همهٔ ربات‌هایی که از همان نشست استفاده می‌کنند مشترک است. برای شروع، تعداد کارهای هم‌زمان را متناسب با ظرفیت پایگاه داده تنظیم کنید. اگر تعداد کارهای فعال زیاد می‌شود، زمان هندلر و تأخیر نشست را جداگانه بررسی کنید. افزایش هم‌زمانی تضمینی برای کاهش تأخیر نیست.
 
 برای فایل بزرگ مسیر فایل و سقف حجم بدهید. هنگام توقف ربات، نشست را ببندید. نتایج [آزمایش‌های محلی](benchmarks/results/README.md) شامل تأخیر شبکهٔ بله نیستند.

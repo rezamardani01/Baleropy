@@ -1,19 +1,19 @@
 # baleropy
 
-## 0.5.0 development preview
+## New in 0.5.0
 
-The development branch adds optional request pacing, bounded read retries, metrics, download and webhook limits, and polling backpressure. [Example](examples/performance.py) · [Configuration](PERFORMANCE.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md) · [Results and limitations](BENCHMARK.md)
+Baleropy 0.5.0 adds optional request pacing, bounded read retries, metrics, download and webhook limits, and polling backpressure. [Example](examples/performance.py) · [Configuration](PERFORMANCE.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md) · [Results and limitations](BENCHMARK.md)
 
-## پیش‌نمایش توسعهٔ ۰٫۵٫۰
+## تازه‌های نسخهٔ ۰٫۵٫۰
 
-امکانات جدید در شاخهٔ توسعه هستند. برای تنظیم فاصلهٔ درخواست‌ها، محدودیت دانلود و وب‌هوک و پایش عملکرد، [نمونهٔ کد](examples/performance.py) و [راهنما](PERFORMANCE.md) را ببینید. [جدول اندازه‌گیری‌ها](benchmarks/results/README.md) شامل افت‌ها و بهبودهاست. دستور نصب زیر نسخهٔ پایدار را نصب می‌کند.
+برای تنظیم فاصلهٔ درخواست‌ها، محدودیت دانلود و وب‌هوک و پایش عملکرد، [نمونهٔ کد](examples/performance.py) و [راهنما](PERFORMANCE.md) را ببینید. [جدول اندازه‌گیری‌ها](benchmarks/results/README.md) شامل افت‌ها و بهبودهاست. دستور نصب زیر نسخهٔ پایدار را نصب می‌کند.
 
-## 0.4.0 · PyPI
+## 0.5.0 · PyPI
 
-Install or upgrade with Python 3.10+ using `python -m pip install --upgrade baleropy==0.4.0`.
+Install or upgrade with Python 3.10+ using `python -m pip install --upgrade baleropy==0.5.0`.
 Run `python -m examples.release_040` from the checkout for a fully mocked walkthrough.
 
-[API coverage](API_COVERAGE.md) · [Benchmarks](BENCHMARK_RESULTS.md) · [Performance](PERFORMANCE_REPORT.md) · [Migration](CHANGELOG.md)
+[API coverage](API_COVERAGE.md) · [Benchmarks](BENCHMARK.md) · [Performance](PERFORMANCE.md) · [Migration](CHANGELOG.md)
 
 ### Private topics and bot settings
 
@@ -56,7 +56,7 @@ Avoid blocking I/O inside async handlers. Pass a path to `bot.download` for stre
 
 ### راهنمای فارسی مهاجرت
 
-برای نصب نسخهٔ ۰٫۴٫۰ از PyPI از دستور بالای همین صفحه استفاده کنید. مثال آفلاین بدون توکن واقعی اجرا می‌شود.
+برای نصب نسخهٔ ۰٫۵٫۰ از PyPI از دستور بالای همین صفحه استفاده کنید. مثال آفلاین بدون توکن واقعی اجرا می‌شود.
 برای گفت‌وگوی خصوصی، ابتدا تاپیک‌ها را فعال کنید. پاسخ به پیام در همان تاپیک ارسال می‌شود.
 تنظیمات ارسال‌نشده تغییر نمی‌کنند. برای پاک کردن توضیحات، رشتهٔ خالی بفرستید.
 در خطای ۴۲۹، ارسال پیام و عملیات مالی خودکار تکرار نمی‌شوند.
