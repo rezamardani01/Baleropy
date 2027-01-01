@@ -5,7 +5,6 @@ from baleropy.client.session.aiohttp import AiohttpSession
 from baleropy.metrics import Metrics
 from baleropy.webhook import SimpleRequestHandler
 
-
 TOKEN = "YOUR_BOT_TOKEN"
 
 
