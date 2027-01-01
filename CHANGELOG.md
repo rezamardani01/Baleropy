@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased · 0.5.0 development
+
+- Reduce model private allocation, streamline single-argument callbacks and merge filter overrides safely.
+- Preserve ordered middleware execution at depth 1,000 through segmented tasks. Avoid an extra memory storage copy.
+- Reserve polling slots before scheduling and expose active_polling_tasks.
+- Add optional session pacing, bounded jittered retries for known reads and numeric proxy Retry-After support.
+- Restrict file paths and redirects, cap download bytes, close interrupted streams and reject oversized or late webhook requests.
+- Remove raw exception messages from framework logs. Add opt-in metrics, duration records and an example.
+- Add offline benchmarks, archived evidence, a same-runner regression check, Windows and Python 3.15 CI coverage and bilingual guides.
+- Review migration effects in SECURITY.md and ARCHITECTURE.md, especially custom redirecting servers and ContextVars in unusually deep middleware.
+
 ## 0.4.0
 
 - Add 22 Bot API operations covering private topics, command lists, profile settings and photos, refunds, wallet records, balances, settlements and daily cashout.

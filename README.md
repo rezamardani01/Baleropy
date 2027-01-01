@@ -1,5 +1,13 @@
 # baleropy
 
+## 0.5.0 development preview
+
+The development branch adds optional request pacing, bounded read retries, metrics, download and webhook limits, and polling backpressure. [Example](examples/performance.py) · [Configuration](PERFORMANCE.md) · [Architecture](ARCHITECTURE.md) · [Security](SECURITY.md) · [Results and limitations](BENCHMARK.md)
+
+## پیش‌نمایش توسعهٔ ۰٫۵٫۰
+
+امکانات جدید در شاخهٔ توسعه هستند. برای تنظیم فاصلهٔ درخواست‌ها، محدودیت دانلود و وب‌هوک و پایش عملکرد، [نمونهٔ کد](examples/performance.py) و [راهنما](PERFORMANCE.md) را ببینید. [جدول اندازه‌گیری‌ها](benchmarks/results/README.md) شامل افت‌ها و بهبودهاست. دستور نصب زیر نسخهٔ پایدار را نصب می‌کند.
+
 ## 0.4.0 · PyPI
 
 Install or upgrade with Python 3.10+ using `python -m pip install --upgrade baleropy==0.4.0`.
