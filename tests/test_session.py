@@ -448,3 +448,22 @@ async def test_proxy_retry_after(make_bot):
     with pytest.raises(BaleRetryAfter) as exc:
         await bot.get_me()
     assert exc.value.retry_after == 70
+
+
+async def test_size_cap_closes_source_immediately():
+    from baleropy.types import File
+
+    closed = False
+
+    async def stream(url, chunk_size):
+        nonlocal closed
+        try:
+            yield b"too large"
+        finally:
+            closed = True
+
+    bot = Bot("1:fake")
+    bot.session.stream_content = stream
+    with pytest.raises(ValueError, match="max_bytes"):
+        await bot.download(File(file_id="x", file_unique_id="x", file_path="a"), max_bytes=0)
+    assert closed

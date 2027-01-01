@@ -4,7 +4,6 @@ import asyncio
 import io
 import os
 import re
-from collections.abc import AsyncIterator
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import IO, Any, BinaryIO, TypeVar
@@ -546,31 +545,35 @@ class Bot:
         if max_bytes is not None and max_bytes < 0:
             raise ValueError("max_bytes must be non-negative")
 
-        async def chunks() -> AsyncIterator[bytes]:
+        async def transfer(target: IO[bytes]) -> None:
             total = 0
-            async for chunk in self.session.stream_content(url, chunk_size):
-                total += len(chunk)
-                if max_bytes is not None and total > max_bytes:
-                    raise ValueError("Download exceeds max_bytes")
-                yield chunk
+            source = self.session.stream_content(url, chunk_size)
+            try:
+                async for chunk in source:
+                    total += len(chunk)
+                    if max_bytes is not None and total > max_bytes:
+                        raise ValueError("Download exceeds max_bytes")
+                    if isinstance(target, io.BytesIO):
+                        target.write(chunk)
+                    else:
+                        await asyncio.to_thread(target.write, chunk)
+            finally:
+                close = getattr(source, "aclose", None)
+                if close is not None:
+                    await close()
 
         if isinstance(destination, (str, Path)):
             path = Path(destination)
             stream = await asyncio.to_thread(_temporary_download, path)
             try:
                 with stream:
-                    async for chunk in chunks():
-                        await asyncio.to_thread(stream.write, chunk)
+                    await transfer(stream)
                 await asyncio.to_thread(os.replace, stream.name, path)
             finally:
                 await asyncio.to_thread(Path(stream.name).unlink, missing_ok=True)
         else:
             buffer = io.BytesIO() if destination is None else destination
-            async for chunk in chunks():
-                if isinstance(buffer, io.BytesIO):
-                    buffer.write(chunk)
-                else:
-                    await asyncio.to_thread(buffer.write, chunk)
+            await transfer(buffer)
             if destination is None:
                 buffer.seek(0)
                 return buffer
