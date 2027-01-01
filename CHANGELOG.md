@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased · 0.5.0 development
+## 0.5.0
 
 - Reduce model private allocation, streamline single-argument callbacks and merge filter overrides safely.
 - Preserve ordered middleware execution at depth 1,000 through segmented tasks. Avoid an extra memory storage copy.
