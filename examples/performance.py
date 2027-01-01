@@ -6,7 +6,10 @@ from baleropy.metrics import Metrics
 from baleropy.webhook import SimpleRequestHandler
 
 
-def configure(token: str):
+TOKEN = "YOUR_BOT_TOKEN"
+
+
+def configure(token: str = TOKEN):
     session = AiohttpSession(requests_per_second=8, max_network_retries=2)
     bot = Bot(token, session=session)
     dp = Dispatcher()
