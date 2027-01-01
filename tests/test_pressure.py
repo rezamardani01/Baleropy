@@ -143,3 +143,17 @@ async def test_webhook_size_and_shutdown():
     await hook._on_shutdown(MagicMock())
     assert (await hook.handle(request)).status == 503
     request.read.assert_awaited_once()
+
+
+async def test_poll_slot_returned_on_cancellation():
+    dp = Dispatcher()
+    await dp._semaphore.acquire()
+    task = asyncio.create_task(asyncio.sleep(60))
+    dp._tasks.add(task)
+    task.add_done_callback(dp._finished)
+    assert dp.active_polling_tasks == 1
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+    assert dp.active_polling_tasks == 0
+    for _ in range(50):
+        await asyncio.wait_for(dp._semaphore.acquire(), 1)

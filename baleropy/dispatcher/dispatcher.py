@@ -51,7 +51,6 @@ class Dispatcher(Router):
         self.update.outer_middleware(FSMContextMiddleware(self.storage, fsm_strategy))
         self._stop_event: asyncio.Event | None = None
         self._tasks: set[asyncio.Task[Any]] = set()
-        self._max_tasks = 50
         self._semaphore = asyncio.Semaphore(50)
 
     def __getitem__(self, key: str) -> Any:
@@ -114,7 +113,6 @@ class Dispatcher(Router):
         self._stop_event = asyncio.Event()
         if max_concurrent_updates < 1:
             raise ValueError("max_concurrent_updates must be positive")
-        self._max_tasks = max_concurrent_updates
         self._semaphore = asyncio.Semaphore(max_concurrent_updates)
         workflow = {**kwargs, "bots": bot_list}
         pollers: list[asyncio.Task[None]] = []
@@ -260,16 +258,17 @@ class Dispatcher(Router):
                 ) or update.update_id in seen:
                     continue
                 seen.add(update.update_id)
-                while as_tasks and len(self._tasks) >= self._max_tasks:
-                    done, _ = await asyncio.wait(self._tasks, return_when=asyncio.FIRST_COMPLETED)
-                    self._tasks.difference_update(done)
+                await self._semaphore.acquire()
                 offset = max(offset or 0, update.update_id + 1)
                 if as_tasks:
                     task = asyncio.create_task(self._safe_feed(bot, update, workflow))
                     self._tasks.add(task)
-                    task.add_done_callback(self._tasks.discard)
+                    task.add_done_callback(self._finished)
                 else:
-                    await self._safe_feed(bot, update, workflow)
+                    try:
+                        await self._safe_feed(bot, update, workflow)
+                    finally:
+                        self._semaphore.release()
         log.info("Polling stopped for bot %s", bot.id)
 
     async def _skip_pending(self, bot: Bot) -> int | None:
@@ -292,13 +291,21 @@ class Dispatcher(Router):
 
     async def _safe_feed(self, bot: Bot, update: Update, workflow: dict[str, Any]) -> None:
         try:
-            async with self._semaphore:
-                await self.feed_update(bot, update, **workflow)
+            await self.feed_update(bot, update, **workflow)
         except BaleAPIError as error:
             # expected operational errors (blocked bot, no rights...): one line, no traceback
             log.warning("Update %s: %s", update.update_id, type(error).__name__)
         except Exception as error:
             log.error("Update %s failed (%s)", update.update_id, type(error).__name__)
+
+    @property
+    def active_polling_tasks(self) -> int:
+        """Number of scheduled updates still occupying polling slots."""
+        return len(self._tasks)
+
+    def _finished(self, task: asyncio.Task[Any]) -> None:
+        self._tasks.discard(task)
+        self._semaphore.release()
 
     async def _wait_tasks(self) -> None:
         if self._tasks:
